@@ -12,4 +12,8 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the right-hand column to match whatever vocabulary you actually use.
+## Repo-specific labels
+
+- `spec`: a feature spec, the parent of tickets. Replaces `ready-for-agent` on specs, so only tickets reach the Ready column.
+- `bug` / `enhancement`: category, one per ticket.
+- `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`: used by `/wayfinder`.
