@@ -43,7 +43,7 @@ Project id `PVT_kwHOA0PjH84BuG50`, Status field id `PVTSSF_lAHOA0PjH84BuG50zhsM8
 - **Find an item id**: `gh project item-list 3 --owner zawodev --limit 500 --format json --jq '.items[] | select(.content.number == <n>) | .id'`
 - **Set status**: `gh project item-edit --project-id PVT_kwHOA0PjH84BuG50 --id <item-id> --field-id PVTSSF_lAHOA0PjH84BuG50zhsM8gM --single-select-option-id <option-id>`
 
-Closing an issue moves it to Done through the board's built-in workflow; set Done explicitly if it did not.
+Closing an issue moves it to Done by itself: the board's "Item closed" workflow is enabled. Set the other statuses yourself; touch Done only if a closed issue did not land there.
 
 ## Specs and tickets
 
