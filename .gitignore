@@ -37,3 +37,7 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Claude Code: project settings are shared, local overrides are not
+!.claude/settings.json
+.claude/settings.local.json
