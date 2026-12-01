@@ -25,9 +25,35 @@ When set to `yes`, PRs run through the same labels and states as issues, using t
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
+## Board
+
+Every issue lives on the GitHub Projects board **zawosite** (user project #3, owner `zawodev`). The board's `Status` column shows where an issue is in the flow; labels show whether it is ready. Keep the two consistent.
+
+| Status | Meaning | Option id |
+| ------ | ------- | --------- |
+| Backlog | not `ready-for-agent` (incl. `spec`, `needs-info`, wayfinder issues) | `130999d8` |
+| Ready | `ready-for-agent`, waiting to be picked up | `82b7b6c9` |
+| In Progress | claimed by an agent | `44ed1abe` |
+| In Review | work done, PR open, waiting for the owner | `72497af9` |
+| Done | merged or closed | `1729d1d8` |
+
+Project id `PVT_kwHOA0PjH84BuG50`, Status field id `PVTSSF_lAHOA0PjH84BuG50zhsM8gM`.
+
+- **Add an issue**: `gh project item-add 3 --owner zawodev --url <issue-url> --format json --jq .id` returns the item id. Do this for every issue you create, then set its status.
+- **Find an item id**: `gh project item-list 3 --owner zawodev --limit 500 --format json --jq '.items[] | select(.content.number == <n>) | .id'`
+- **Set status**: `gh project item-edit --project-id PVT_kwHOA0PjH84BuG50 --id <item-id> --field-id PVTSSF_lAHOA0PjH84BuG50zhsM8gM --single-select-option-id <option-id>`
+
+Closing an issue moves it to Done through the board's built-in workflow; set Done explicitly if it did not.
+
+## Specs and tickets
+
+A spec is a parent issue labelled `spec`; it is never implemented directly and never labelled `ready-for-agent`. Its tickets are GitHub sub-issues: `gh api --method POST repos/zawodev/zawosite-v3-react/issues/<spec>/sub_issues -F sub_issue_id=<child-db-id>` (database id as in "Blocking" below). Blocking between tickets uses native dependencies, as in "Wayfinding operations". Close the spec when its last sub-issue closes.
+
+Issue titles and bodies follow [ticket-format.md](ticket-format.md).
+
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+Create a GitHub issue in the [ticket-format.md](ticket-format.md) layout and add it to the board.
 
 ## When a skill says "fetch the relevant ticket"
 
