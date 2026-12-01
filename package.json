@@ -1,6 +1,6 @@
 {
     "name": "zawosite-v3-react",
-    "version": "3.2.2",
+    "version": "3.0.0-dev",
     "private": true,
     "scripts": {
         "build": "turbo run build",
