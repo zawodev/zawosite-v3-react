@@ -1,23 +1,29 @@
+// round 2: Afterglow won; the variants now differ only in palette and accent treatment
 export const styles = [
     {
-        key: 'afterglow',
-        name: 'Afterglow',
-        line: 'The current header, refined: calm glass surfaces, a violet-to-blue wordmark, Geist, soft radii.',
+        key: 'chartreuse',
+        name: 'Chartreuse',
+        line: 'Green-yellow: a crisp lime accent on olive-tinted graphite, citron highlights.',
     },
     {
-        key: 'arcade',
-        name: 'Arcade',
-        line: 'Loud neo-brutalist cabinet: ink borders, hard offset shadows, square corners, pixel display type.',
+        key: 'moss',
+        name: 'Moss',
+        line: 'Green-yellow, muted: sage and olive-gold on warm earth tones, softer contrast.',
     },
     {
-        key: 'folio',
-        name: 'Folio',
-        line: 'Quiet editorial index: serif display, hairline rules, list-first catalog, warm paper and ink.',
+        key: 'ember',
+        name: 'Ember',
+        line: 'Warm amber to tangerine on charcoal and cream, like a lamp-lit room.',
+    },
+    {
+        key: 'lagoon',
+        name: 'Lagoon',
+        line: 'Mint and teal on deep blue-green slate, cool and quiet.',
     },
 ] as const;
 
 export type StyleKey = (typeof styles)[number]['key'];
 
 export function resolveStyle(value: string | undefined): StyleKey {
-    return styles.some((s) => s.key === value) ? (value as StyleKey) : 'afterglow';
+    return styles.some((s) => s.key === value) ? (value as StyleKey) : 'chartreuse';
 }
