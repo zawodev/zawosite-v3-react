@@ -21,7 +21,7 @@ export function UserMenu({ className }: { className?: string }) {
         <DropdownMenu>
             <DropdownMenuTrigger
                 className={cn(
-                    'rounded-full ring-2 ring-transparent outline-none transition hover:ring-ring focus-visible:ring-ring',
+                    'ring-2 ring-transparent outline-none transition hover:ring-ring focus-visible:ring-ring',
                     className,
                 )}
                 aria-label="User menu"
@@ -126,5 +126,14 @@ export function PlainSelect({
                 ))}
             </SelectContent>
         </Select>
+    );
+}
+
+// shape, radius and border come from the variant skin in globals.css, keyed on these hub-* classes
+export function Tag({ children, tone, className }: { children: React.ReactNode; tone?: 'red' | 'plain'; className?: string }) {
+    return (
+        <span data-tone={tone} className={cn('hub-tag inline-flex items-center gap-1.5 leading-5', className)}>
+            {children}
+        </span>
     );
 }

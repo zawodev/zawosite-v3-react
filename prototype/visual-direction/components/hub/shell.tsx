@@ -28,11 +28,12 @@ export function HubLink({ href, ...props }: React.ComponentProps<typeof Link> & 
 function Header() {
     const query = useContext(QueryContext);
     return (
-        <header className="sticky top-0 z-40 w-full bg-background/70 backdrop-blur-xl">
+        <header className="hub-header sticky top-0 z-40 w-full bg-background">
+            <div className="hub-stripe" />
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
                 <div className="flex items-center gap-6">
-                    <HubLink href="/" className="ag-wordmark text-xl font-bold tracking-tight">
-                        zawosite
+                    <HubLink href="/" className="hub-wordmark text-xl">
+                        zawosite<span className="hub-dot" />
                     </HubLink>
                     <NavigationMenu>
                         <NavigationMenuList className="gap-1">
@@ -47,7 +48,7 @@ function Header() {
                                                     className="flex items-start gap-3 p-2"
                                                 >
                                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img src={g.thumbnail} alt="" className="h-9 w-14 rounded-md object-cover" />
+                                                    <img src={g.thumbnail} alt="" className="h-9 w-14 rounded-sm object-cover" />
                                                     <span className="grid gap-0.5">
                                                         <span className="text-sm leading-tight font-medium">{g.short}</span>
                                                         <span className="text-xs text-muted-foreground">
@@ -74,7 +75,7 @@ function Header() {
                     </NavigationMenu>
                 </div>
                 <div className="flex items-center gap-1">
-                    <button className="mr-2 hidden h-9 w-60 items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 text-sm text-muted-foreground transition hover:border-mark/40 hover:bg-muted md:flex">
+                    <button className="mr-2 hidden h-9 w-60 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition hover:border-foreground/30 md:flex">
                         <Search className="size-4" /> Search Games
                         <kbd className="ml-auto rounded border border-border bg-background px-1.5 font-mono text-[10px]">
                             Ctrl K
@@ -82,7 +83,7 @@ function Header() {
                     </button>
                     <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
                         <Bell />
-                        <span className="absolute top-2 right-2 size-1.5 rounded-full bg-mark" />
+                        <span className="hub-live absolute top-2 right-2" />
                     </Button>
                     <Button variant="ghost" size="icon" aria-label="Settings">
                         <Settings />
@@ -90,18 +91,18 @@ function Header() {
                     <UserMenu className="ml-1" />
                 </div>
             </div>
-            <div className="ag-hairline h-px w-full" />
         </header>
     );
 }
 
 function Footer() {
     return (
-        <footer className="relative mt-8">
-            <div className="ag-hairline h-px w-full opacity-40" />
+        <footer className="relative mt-8 border-t border-border">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
-                    <span className="ag-wordmark text-sm font-semibold">zawosite</span>
+                    <span className="hub-wordmark text-sm text-foreground">
+                        zawosite<span className="hub-dot" />
+                    </span>
                     <span className="opacity-50">·</span> small games, made for Friends · no rights reserved
                 </span>
                 <nav className="flex gap-5">
@@ -115,7 +116,7 @@ function Footer() {
                         github
                     </a>
                 </nav>
-                <span className="font-mono">v{hubVersion}</span>
+                <span className="hub-num font-mono">v{hubVersion}</span>
             </div>
         </footer>
     );
@@ -136,9 +137,6 @@ export function Shell({
     return (
         <QueryContext.Provider value={query}>
             <div className="relative isolate min-h-screen overflow-x-clip">
-                <div aria-hidden className="ag-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem]" />
-                <div aria-hidden className="ag-dots pointer-events-none absolute inset-x-0 top-0 -z-10 h-[52rem]" />
-                <div aria-hidden className="ag-grain pointer-events-none absolute inset-0 z-50" />
                 <Header />
                 {children}
                 <Footer />
