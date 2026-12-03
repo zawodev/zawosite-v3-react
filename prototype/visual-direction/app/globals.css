@@ -280,7 +280,9 @@
     border-radius: 0;
 }
 [data-style='arcade'] [data-slot='avatar'],
-[data-style='arcade'] [data-slot='avatar'] * {
+[data-style='arcade'] [data-slot='avatar'] *,
+[data-style='arcade'] [data-slot='avatar']::after,
+[data-style='arcade'] [data-slot='avatar-group-count'] {
     border-radius: 0 !important;
 }
 .arcade-grid {
