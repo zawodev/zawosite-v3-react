@@ -30,6 +30,22 @@ _Avoid_: active, archived
 The authoritative server process of one Online Game, separate from the Hub's own backend.
 _Avoid_: microservice, game backend
 
+**Publishing**:
+Making a Game Build the one the Hub serves for its Game, which replaces the previous Game Build; publishing a Game Build for a Game the Hub does not know yet adds that Game. Only the current Game Build is kept: a Game's history lives in its own repository.
+_Avoid_: upload, deploy, release
+
+**Tag**:
+A label from a shared list describing what kind of Game it is, such as card game, MMO or RPG; a Game has any number of Tags.
+_Avoid_: genre, category
+
+**Control**:
+One input from a fixed list defined by the Hub, such as WASD, arrow keys, mouse or touch; a Game lists the Controls it uses, not what they do.
+_Avoid_: input, keybinding, controls hint
+
+**Featured Game**:
+The Game in the catalog's large tile: the first Game on the owner's ordered featured list that the person can see, or else the first Game they can see.
+_Avoid_: promoted game, highlight
+
 ### People and access
 
 **Visitor**:
