@@ -92,7 +92,23 @@ export const games: Game[] = [
     },
 ];
 
-export const featured = games[0]!;
+// the owner picks which Game the home page promotes
+export const featured = games.find((g) => g.slug === 'wtz')!;
+
+export function gameBySlug(slug: string) {
+    return games.find((g) => g.slug === slug);
+}
+
+export function engineFamily(game: Game) {
+    return game.engine.split(' ')[0]!;
+}
+
+export const builds = [
+    { v: '0.14.2', d: '28 Nov 2026', note: 'Shop rebalance, lobby fixes' },
+    { v: '0.14.1', d: '21 Nov 2026', note: 'New champion: Kradziej Kuba' },
+    { v: '0.14.0', d: '14 Nov 2026', note: 'Arena v2' },
+    { v: '0.13.0', d: '30 Oct 2026', note: 'Champion select rework' },
+];
 
 export type Comment = {
     id: string;

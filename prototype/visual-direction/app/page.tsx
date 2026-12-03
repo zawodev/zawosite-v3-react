@@ -1,25 +1,17 @@
-// PROTOTYPE (issue #13): three visual directions for the Hub on one route, switchable via ?style= and ?theme=
-import { Switcher } from '@/components/switcher';
+// PROTOTYPE (issue #13, round 2): Afterglow in four palettes; ?style= picks the palette, ?theme= light or dark
+import { Home } from '@/components/hub/home';
+import { Shell } from '@/components/hub/shell';
 import { resolveStyle } from '@/lib/styles';
-import { Afterglow } from '@/variants/afterglow';
-import { Arcade } from '@/variants/arcade';
-import { Folio } from '@/variants/folio';
 
 export default async function Page({
     searchParams,
 }: {
     searchParams: Promise<{ style?: string; theme?: string; shot?: string }>;
 }) {
-    const params = await searchParams;
-    const style = resolveStyle(params.style);
-    const theme = params.theme === 'light' ? 'light' : 'dark';
-
+    const p = await searchParams;
     return (
-        <>
-            {style === 'afterglow' && <Afterglow />}
-            {style === 'arcade' && <Arcade />}
-            {style === 'folio' && <Folio />}
-            {params.shot !== '1' && <Switcher current={style} theme={theme} />}
-        </>
+        <Shell style={resolveStyle(p.style)} theme={p.theme === 'light' ? 'light' : 'dark'} shot={p.shot === '1'}>
+            <Home />
+        </Shell>
     );
 }
