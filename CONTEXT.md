@@ -22,6 +22,10 @@ _Avoid_: export, release, version
 A Game whose play needs a Game Server; every other Game is offline and runs entirely in the browser.
 _Avoid_: multiplayer game
 
+**In Development**:
+A Game that still receives new Game Builds; every other Game keeps its last Game Build as it is. Says nothing about who sees the Game: that is decided by Roles alone.
+_Avoid_: active, archived
+
 **Game Server**:
 The authoritative server process of one Online Game, separate from the Hub's own backend.
 _Avoid_: microservice, game backend
