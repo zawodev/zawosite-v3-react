@@ -1,0 +1,2 @@
+# empty workspace file: makes this directory its own pnpm root, outside the repo workspace
+packages: []
