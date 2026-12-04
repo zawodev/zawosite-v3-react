@@ -10,6 +10,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ prisma: PrismaClient }> = asy
         '/health',
         {
             schema: {
+                operationId: 'getHealth',
                 response: {
                     200: z.object({ status: z.literal('ok') }),
                     503: z.object({ code: z.literal('DATABASE_UNAVAILABLE') }),

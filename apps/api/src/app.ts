@@ -1,8 +1,7 @@
 import swagger from '@fastify/swagger';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import {
     jsonSchemaTransform,
-    jsonSchemaTransformObject,
     serializerCompiler,
     validatorCompiler,
     type ZodTypeProvider,
@@ -10,6 +9,7 @@ import {
 import type { PrismaClient } from './db.ts';
 import { healthRoutes } from './health.ts';
 import { gamesRoutes } from './modules/games/games.routes.ts';
+import { transformObject } from './openapi.ts';
 
 export interface AppOptions {
     prisma: PrismaClient;
@@ -21,12 +21,23 @@ export async function buildApp({ prisma, logger = false }: AppOptions): Promise<
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
 
+    // the same { code } shape as every route's own errors; plugins copy the handler when registered, so it comes first
+    app.setNotFoundHandler((_request, reply) => reply.code(404).send({ code: 'ROUTE_NOT_FOUND' }));
+    app.setErrorHandler((error: FastifyError, request, reply) => {
+        if (error.validation) return reply.code(400).send({ code: 'VALIDATION_FAILED' });
+        if (error.statusCode && error.statusCode < 500) {
+            return reply.code(error.statusCode).send({ code: 'BAD_REQUEST' });
+        }
+        request.log.error({ err: error }, 'request failed');
+        return reply.code(500).send({ code: 'INTERNAL_ERROR' });
+    });
+
     await app.register(swagger, {
         openapi: {
             info: { title: 'zawosite API', version: '3' },
         },
         transform: jsonSchemaTransform,
-        transformObject: jsonSchemaTransformObject,
+        transformObject,
     });
 
     await app.register(healthRoutes, { prefix: '/api', prisma });
