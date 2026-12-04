@@ -1,28 +1,21 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
-import { createPrisma, type PrismaClient } from './db.ts';
+import { createPrisma } from './db.ts';
+import { startTestApp, type TestApp } from './test/app.ts';
 
 describe('GET /api/health', () => {
-    let container: StartedPostgreSqlContainer;
-    let prisma: PrismaClient;
-    let app: FastifyInstance;
+    let test: TestApp;
 
     beforeAll(async () => {
-        container = await new PostgreSqlContainer('postgres:18.7-alpine3.24').start();
-        prisma = createPrisma(container.getConnectionUri());
-        app = await buildApp({ prisma });
+        test = await startTestApp();
     });
 
     afterAll(async () => {
-        await app?.close();
-        await prisma?.$disconnect();
-        await container?.stop();
+        await test?.close();
     });
 
     it('answers ok while the database answers', async () => {
-        const response = await app.inject({ method: 'GET', url: '/api/health' });
+        const response = await test.app.inject({ method: 'GET', url: '/api/health' });
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ status: 'ok' });
