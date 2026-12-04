@@ -42,7 +42,8 @@ services:
 
     migrate:
         <<: *node
-        command: pnpm --filter api db:deploy
+        # dev only: the seed adds sample Games, and skips any that already exist
+        command: sh -c "pnpm --filter api db:deploy && pnpm --filter api db:seed"
         depends_on:
             deps:
                 condition: service_completed_successfully

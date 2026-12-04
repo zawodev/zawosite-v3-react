@@ -24,7 +24,7 @@ export interface GameFixture {
     }[];
 }
 
-// stands in for the publish endpoint, which does not exist yet
+// writes a Game the way Publishing does; used by tests and the dev seed
 export async function publishGame(prisma: PrismaClient, fixture: GameFixture) {
     const builds = fixture.builds ?? [{ version: '1.0.0', publishedAt: '2026-01-01T00:00:00Z' }];
 
