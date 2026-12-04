@@ -1,46 +1,33 @@
-# zawosite-v3-react
+# zawosite
 
-version: v3.0.0
+The Hub: the owner's Games, played in the browser, in English and Polish. Design and decisions live in [CONTEXT.md](CONTEXT.md) and [docs/adr/](docs/adr/).
 
-- **Frontend**: React + Next.js 16 + Tailwind CSS v4 + shadcn/ui + Apollo Client
-- **Backend**: NestJS 12 + GraphQL (Code-First) + Apollo Server
-- **Database**: Prisma ORM + PostgreSQL 16
-- **Langs**: TypeScript
-- **Additional Tools**: Turborepo + GraphQL Code Generator + Docker
+## Stack
 
-## Technologie
+- `apps/web`: Next.js 16 (App Router, Turbopack) with next-intl, every page under `/en` or `/pl`
+- `apps/api`: Fastify with Zod route schemas and an OpenAPI document at `/api/openapi.json`; PostgreSQL through Prisma 7
+- `infra/nginx`: `edge`, nginx with ngx_brotli, routing every host derived from `PUBLIC_DOMAIN`
+- `e2e`: Playwright smoke tests against the running stack
 
-- [x] React
-- [x] Next.js
-- [x] Tailwind
-- [x] shadcn/ui
-- [x] NestJS
-- [x] GraphQL (code-first)
-- [x] Apollo Client
-- [x] Prisma
-- [x] PostgreSQL
-- [x] GraphQL Code Generator
-- [x] NestJS Passport (JWT auth)
-- [x] Turborepo
+## Development
 
-## Szybki start (Development)
+Needs Node 24 with corepack (`corepack enable`) and Docker.
 
-1. **Baza danych**: `docker compose up -d` (lub `pnpm docker:up`)
-2. **Synchronizacja bazy**: `pnpm db:emit`
-3. **Uruchomienie**: `pnpm run dev`
-    - Frontend (Next.js): http://localhost:3000
-    - Backend GraphQL Playground: http://localhost:4000/graphql
-
-## Deploy na serwerku
-
-```bash
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+```sh
+pnpm dev
 ```
 
-## TODO
+This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`).
 
-- [ ]edward gGieek
-- [ ] LTiermaker
-- [ ] avboutme
-- [ ] przenieść repo na m2
+Without Node on the host, `docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing.
+
+| Command | Does |
+| --- | --- |
+| `pnpm test` | unit and API tests (Vitest; API tests start PostgreSQL in Testcontainers) |
+| `pnpm test:e2e` | Playwright smoke tests through `edge`; the stack must be up, and `pnpm --filter e2e exec playwright install chromium` must have run once |
+| `pnpm typecheck` | TypeScript across the workspace |
+| `pnpm lint` | oxlint |
+| `pnpm format` / `pnpm format:check` | Prettier |
+| `pnpm db:migrate` | creates and applies a migration from `apps/api/prisma/schema.prisma` inside the running `api` container |
+
+UI copy lives in `apps/web/messages/en.json` and `pl.json`; every string goes into both.

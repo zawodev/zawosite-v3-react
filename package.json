@@ -4,14 +4,14 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "docker compose -f docker-compose.dev.yml up --build",
+        "dev": "pnpm install && docker compose -f docker-compose.dev.yml up --build",
         "test": "pnpm --recursive --if-present test",
         "test:e2e": "pnpm --filter e2e test",
         "typecheck": "pnpm --recursive --if-present typecheck",
         "lint": "oxlint --deny-warnings",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "db:migrate": "pnpm --filter api db:migrate"
+        "db:migrate": "docker compose -f docker-compose.dev.yml exec api pnpm --filter api db:migrate"
     },
     "devDependencies": {
         "oxlint": "1.96.0",

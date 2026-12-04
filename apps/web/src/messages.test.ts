@@ -12,6 +12,6 @@ function keyPaths(messages: object, prefix = ''): string[] {
 
 describe('message catalogs', () => {
     it('have the same keys in English and Polish', () => {
-        expect(keyPaths(pl).sort()).toEqual(keyPaths(en).sort());
+        expect(keyPaths(pl).toSorted()).toEqual(keyPaths(en).toSorted());
     });
 });
