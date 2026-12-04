@@ -52,3 +52,29 @@ test.describe('a Game Build file on play.', () => {
         });
     }
 });
+
+test.describe('a Game Build on play.', () => {
+    for (const name of ['', 'index.html', 'index.wasm']) {
+        test(`is cached forever: /${name}`, async ({ request }) => {
+            const response = await request.get(fixtureUrl + name);
+
+            expect(response.status()).toBe(200);
+            expect(response.headers()['cache-control']).toBe(
+                'public, max-age=31536000, immutable, no-transform',
+            );
+        });
+    }
+
+    test('does not cache a missing file', async ({ request }) => {
+        const response = await request.get(`${fixtureUrl}no-such-file.wasm`);
+
+        expect(response.status()).toBe(404);
+        expect(response.headers()['cache-control']).toBeUndefined();
+    });
+
+    test('answers 404 outside a build id', async ({ request }) => {
+        const response = await request.get(`${play}/fixture/`);
+
+        expect(response.status()).toBe(404);
+    });
+});

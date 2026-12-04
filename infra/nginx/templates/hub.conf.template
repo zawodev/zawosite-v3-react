@@ -52,6 +52,10 @@ server {
         gzip_static on;
         # a Via header from a proxy in front would otherwise turn the siblings off
         gzip_proxied any;
+
+        # no-transform keeps a CDN from re-encoding the body or dropping Content-Length, which Unity's loader reads;
+        # without `always`, a 404 never gets cached forever
+        add_header Cache-Control "public, max-age=31536000, immutable, no-transform";
     }
 
     location / {
