@@ -10,3 +10,7 @@ export const controls = [
 ] as const;
 
 export type Control = (typeof controls)[number];
+
+export function isControl(value: string): value is Control {
+    return (controls as readonly string[]).includes(value);
+}

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from './app.ts';
-import { createPrisma } from './db.ts';
+import { startOfflineApp } from './test/offline-app.ts';
 
 describe('GET /api/openapi.json', () => {
     it('describes every route, its responses and the named schemas', async () => {
         // the document is built from route schemas, so no database is needed
-        const prisma = createPrisma('postgresql://hub:hub@127.0.0.1:1/hub');
-        const app = await buildApp({ prisma });
+        const { app, close } = await startOfflineApp();
 
         try {
             const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
@@ -26,6 +24,7 @@ describe('GET /api/openapi.json', () => {
             ]);
             // named schemas become named types in every generated client, and only once each
             expect(Object.keys(document.components.schemas).toSorted()).toEqual([
+                'AspectRatio',
                 'Bilingual',
                 'Control',
                 'Engine',
@@ -35,8 +34,7 @@ describe('GET /api/openapi.json', () => {
                 'Tag',
             ]);
         } finally {
-            await app.close();
-            await prisma.$disconnect();
+            await close();
         }
     });
 });

@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../db.ts';
-import type { Engine } from '../../generated/prisma/client.ts';
+import type { Engine } from '../../generated/prisma/enums.ts';
 import type { Control } from './controls.ts';
 
 export interface GameFixture {

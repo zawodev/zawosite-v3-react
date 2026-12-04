@@ -34,7 +34,7 @@ model Game {
 
 // the files of every Game Build but the current one are gone; the record stays as history
 model GameBuild {
-    // also the build id in the Game Build's URL on play.
+    // the build id in the Game Build's URL under play.<domain>
     id            String   @id @default(uuid()) @db.Uuid
     gameSlug      String
     game          Game     @relation("GameBuildHistory", fields: [gameSlug], references: [slug])
@@ -47,12 +47,14 @@ model GameBuild {
     @@unique([gameSlug, version])
 }
 
+// Games module
 enum Engine {
     godot
     unity
     phaser
 }
 
+// Games module
 model Tag {
     id     Int     @id @default(autoincrement())
     nameEn String  @unique

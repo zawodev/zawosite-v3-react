@@ -67,7 +67,7 @@ export interface GameSummary {
     currentBuild: GameBuildSummary;
 }
 
-export type GameDetailAspectRatio = {
+export interface AspectRatio {
     /**
      * @maximum 9007199254740991
      * @exclusiveMinimum 0
@@ -78,7 +78,7 @@ export type GameDetailAspectRatio = {
      * @exclusiveMinimum 0
      */
     height: number;
-};
+}
 
 export interface GameDetail {
     slug: string;
@@ -95,8 +95,9 @@ export interface GameDetail {
     tags: Tag[];
     currentBuild: GameBuildSummary;
     description: Bilingual;
-    aspectRatio: GameDetailAspectRatio;
+    aspectRatio: AspectRatio;
     controls: Control[];
+    /** @items.pattern ^[a-z]{2}$ */
     languages: string[];
     builds: GameBuildSummary[];
 }

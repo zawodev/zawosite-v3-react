@@ -1,14 +1,15 @@
 import { z } from 'zod';
+import { Engine as Engines } from '../../generated/prisma/enums.ts';
 import { Bilingual } from '../../shared/bilingual.ts';
 import { controls } from './controls.ts';
 
-export const Engine = z.enum(['godot', 'unity', 'phaser']).meta({ id: 'Engine' });
+export const Engine = z.enum(Engines).meta({ id: 'Engine' });
 
 export const Control = z.enum(controls).meta({ id: 'Control' });
 
 export const GameBuildSummary = z
     .object({
-        // also the build id in the Game Build's URL on play.
+        // the build id in the Game Build's URL under play.<domain>
         id: z.uuid(),
         version: z.string(),
         engine: Engine,
@@ -39,12 +40,19 @@ export const GameSummary = z
 
 export type GameSummary = z.infer<typeof GameSummary>;
 
+export const AspectRatio = z
+    .object({ width: z.int().positive(), height: z.int().positive() })
+    .meta({ id: 'AspectRatio' });
+
+// ISO 639-1
+export const GameLanguage = z.string().regex(/^[a-z]{2}$/);
+
 export const GameDetail = GameSummary.extend({
     description: Bilingual,
-    aspectRatio: z.object({ width: z.int().positive(), height: z.int().positive() }),
+    aspectRatio: AspectRatio,
     controls: z.array(Control),
-    // ISO 639-1 codes, empty for a Game without text
-    languages: z.array(z.string()),
+    // empty for a Game without text
+    languages: z.array(GameLanguage),
     // newest first, the current Game Build included
     builds: z.array(GameBuildSummary),
 }).meta({ id: 'GameDetail' });

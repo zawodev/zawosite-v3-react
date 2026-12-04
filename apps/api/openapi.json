@@ -113,6 +113,25 @@
                 ],
                 "additionalProperties": false
             },
+            "AspectRatio": {
+                "type": "object",
+                "properties": {
+                    "width": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    },
+                    "height": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    }
+                },
+                "required": ["width", "height"],
+                "additionalProperties": false
+            },
             "GameDetail": {
                 "type": "object",
                 "properties": {
@@ -148,23 +167,7 @@
                         "$ref": "#/components/schemas/Bilingual"
                     },
                     "aspectRatio": {
-                        "type": "object",
-                        "properties": {
-                            "width": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "exclusiveMinimum": true,
-                                "maximum": 9007199254740991
-                            },
-                            "height": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "exclusiveMinimum": true,
-                                "maximum": 9007199254740991
-                            }
-                        },
-                        "required": ["width", "height"],
-                        "additionalProperties": false
+                        "$ref": "#/components/schemas/AspectRatio"
                     },
                     "controls": {
                         "type": "array",
@@ -175,7 +178,8 @@
                     "languages": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "type": "string",
+                            "pattern": "^[a-z]{2}$"
                         }
                     },
                     "builds": {

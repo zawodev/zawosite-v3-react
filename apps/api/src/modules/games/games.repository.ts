@@ -1,7 +1,6 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
-import { bilingual } from '../../shared/bilingual.ts';
-import type { Control } from './controls.ts';
+import { isControl } from './controls.ts';
 import type { GameDetail, GameSummary } from './games.schemas.ts';
 
 const summaryInclude = {
@@ -14,9 +13,9 @@ const detailInclude = {
     builds: { orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }] },
 } satisfies Prisma.GameInclude;
 
-type GameWithSummary = Prisma.GameGetPayload<{ include: typeof summaryInclude }>;
-type GameWithDetail = Prisma.GameGetPayload<{ include: typeof detailInclude }>;
-type GameBuildRecord = GameWithDetail['builds'][number];
+type GameSummaryRow = Prisma.GameGetPayload<{ include: typeof summaryInclude }>;
+type GameDetailRow = Prisma.GameGetPayload<{ include: typeof detailInclude }>;
+type GameBuildRecord = GameDetailRow['builds'][number];
 
 // a Game is listed once it has a current Game Build, which Publishing gives it in the same step
 const listed = { currentBuildId: { not: null } } satisfies Prisma.GameWhereInput;
@@ -42,25 +41,25 @@ export function gamesRepository(prisma: PrismaClient) {
     };
 }
 
-function toSummary(game: GameWithSummary): GameSummary {
+function toSummary(game: GameSummaryRow): GameSummary {
     return {
         slug: game.slug,
-        title: bilingual(game.titleEn, game.titlePl),
+        title: { en: game.titleEn, pl: game.titlePl },
         inDevelopment: game.inDevelopment,
         thumbnail: game.thumbnail,
         featuredPosition: game.featuredPosition,
-        tags: game.tags.map((tag) => ({ id: tag.id, name: bilingual(tag.nameEn, tag.namePl) })),
+        tags: game.tags.map((tag) => ({ id: tag.id, name: { en: tag.nameEn, pl: tag.namePl } })),
         currentBuild: toBuildSummary(game.currentBuild!),
     };
 }
 
-function toDetail(game: GameWithDetail): GameDetail {
+function toDetail(game: GameDetailRow): GameDetail {
     return {
         ...toSummary(game),
-        description: bilingual(game.descriptionEn, game.descriptionPl),
+        description: { en: game.descriptionEn, pl: game.descriptionPl },
         aspectRatio: { width: game.aspectWidth, height: game.aspectHeight },
-        // only the publish endpoint writes them, and it validates against the same list
-        controls: game.controls as Control[],
+        // the column is plain text, so a value the list no longer holds is dropped rather than failing the response
+        controls: game.controls.filter(isControl),
         languages: game.languages,
         builds: game.builds.map(toBuildSummary),
     };

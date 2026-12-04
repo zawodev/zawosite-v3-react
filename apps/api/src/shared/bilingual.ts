@@ -9,7 +9,3 @@ export const Bilingual = z
     .meta({ id: 'Bilingual' });
 
 export type Bilingual = z.infer<typeof Bilingual>;
-
-export function bilingual(en: string, pl: string | null): Bilingual {
-    return { en, pl };
-}

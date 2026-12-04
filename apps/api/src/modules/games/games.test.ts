@@ -3,16 +3,16 @@ import { startTestApp, type TestApp } from '../../test/app.ts';
 import { publishGame } from './games.fixtures.ts';
 
 describe('games', () => {
-    let test: TestApp;
+    let hub: TestApp;
 
     beforeAll(async () => {
-        test = await startTestApp();
-        await publishGame(test.prisma, {
+        hub = await startTestApp();
+        await publishGame(hub.prisma, {
             slug: 'older',
             titleEn: 'Older Game',
             builds: [{ version: '1.0.0', publishedAt: '2026-01-10T12:00:00.000Z' }],
         });
-        await publishGame(test.prisma, {
+        await publishGame(hub.prisma, {
             slug: 'newer',
             titleEn: 'Newer Game',
             titlePl: 'Nowsza Gra',
@@ -25,12 +25,12 @@ describe('games', () => {
     });
 
     afterAll(async () => {
-        await test?.close();
+        await hub?.close();
     });
 
     describe('GET /api/games', () => {
         it('lists every Game by its current Game Build, newest publish first', async () => {
-            const response = await test.app.inject({ method: 'GET', url: '/api/games' });
+            const response = await hub.app.inject({ method: 'GET', url: '/api/games' });
 
             expect(response.statusCode).toBe(200);
             const games = response.json();
@@ -46,7 +46,7 @@ describe('games', () => {
 
     describe('GET /api/games/:slug', () => {
         it('returns every detail of the Game with its Game Build history, newest first', async () => {
-            await publishGame(test.prisma, {
+            await publishGame(hub.prisma, {
                 slug: 'detailed',
                 titleEn: 'Detailed',
                 descriptionEn: 'A **bold** game.',
@@ -69,7 +69,7 @@ describe('games', () => {
                 ],
             });
 
-            const response = await test.app.inject({ method: 'GET', url: '/api/games/detailed' });
+            const response = await hub.app.inject({ method: 'GET', url: '/api/games/detailed' });
 
             expect(response.statusCode).toBe(200);
             const game = response.json();
@@ -108,7 +108,7 @@ describe('games', () => {
         });
 
         it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
-            const response = await test.app.inject({ method: 'GET', url: '/api/games/nope' });
+            const response = await hub.app.inject({ method: 'GET', url: '/api/games/nope' });
 
             expect(response.statusCode).toBe(404);
             expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
