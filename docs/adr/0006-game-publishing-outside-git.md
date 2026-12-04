@@ -10,7 +10,7 @@ The owner publishes with a local-only visual tool, `apps/publisher`. It runs on 
 4. copies it over SSH across the LAN into the server's build directory;
 5. calls the API, which records the data and switches the Game to the new Game Build.
 
-Agents publish through the same API. Only the current Game Build is kept, because a Game's history lives in its own repository. Each Game Build is served under a path that contains its id, so browsers can cache it permanently and every new Game Build gets a new URL.
+Agents publish through the same API. Only the current Game Build's files are kept, because a Game's history lives in its own repository; the catalog keeps a record of each earlier Game Build's version and publish date to show that history in the Hub. Each Game Build is served under a path that contains its id, so browsers can cache it permanently and every new Game Build gets a new URL.
 
 ## Considered Options
 
