@@ -1,6 +1,6 @@
 # Games live in the database, and their Builds live on the server, outside git
 
-The Game catalog lives in PostgreSQL and is its single source of truth: titles, descriptions in Polish and English, Tags, Controls, flags such as In Development, the featured list, and the current Game Build's version and publish date. Game Builds are files on the home server, outside git. They are served by the Hub's own nginx, with `.br`/`.gz` siblings generated at publish time, as validated in the [Unity compression test](https://github.com/zawodev/zawosite-v3-react/issues/14).
+The Game catalog lives in PostgreSQL and is its single source of truth: titles and descriptions (each in English with an optional Polish version), Tags, Controls, Game Languages, flags such as In Development, the featured list, and the current Game Build's version and publish date. Game Builds are files on the home server, outside git. They are served by the Hub's own nginx, with `.br`/`.gz` siblings generated at publish time, as validated in the [Unity compression test](https://github.com/zawodev/zawosite-v3-react/issues/14).
 
 The owner publishes with a local-only visual tool, `apps/publisher`. It runs on the owner's machine and is never deployed. It:
 
