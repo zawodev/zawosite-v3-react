@@ -1,0 +1,16 @@
+# an allowlist: the repo root also holds .env, private notes and agent worktrees, none of which belong in an image
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/
+!e2e/package.json
+
+# rebuilt inside the image, and the host's copies are built for another platform
+**/node_modules
+apps/web/.next
+apps/web/next-env.d.ts
+apps/api/src/generated
+**/*.test.ts
+**/*.test.tsx
