@@ -1,11 +1,11 @@
-# Work lands on `dev`, and `main` is what the server runs
+# Work lands on `dev`, and `main` holds only releases
 
 There are two long-lived branches. All work, tickets and docs alike, merges into `dev`, which is GitHub's default branch. `main` receives only two kinds of change:
 
-- **releases**, a `dev → main` PR made when the owner decides a minor is complete;
+- **releases**, a `dev → main` PR made whenever the owner wants something new on the server;
 - **hotfixes**, branched from `main`.
 
-Every GitHub Release deploys automatically ([ADR-0011](0011-ci-built-images-and-deploys.md)), so `main` must never hold half a feature. Tickets on the way to a minor routinely do.
+Every GitHub Release deploys automatically ([ADR-0011](0011-ci-built-images-and-deploys.md)), so `main` must never hold half a feature. `dev` routinely does. The server itself may run any version for a while ([ADR-0011](0011-ci-built-images-and-deploys.md)), but only what reaches `main` is released.
 
 ## Versions
 

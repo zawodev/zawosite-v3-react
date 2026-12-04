@@ -3,7 +3,7 @@
 Two long-lived branches ([ADR-0012](../adr/0012-dev-and-main-branches.md)):
 
 - **`dev`**: every change lands here. It is GitHub's default branch.
-- **`main`**: what the server runs. It receives only releases and hotfixes, and every tag on it deploys.
+- **`main`**: only releases and hotfixes, each with a GitHub Release.
 
 Every change reaches either one as a PR merged with a merge commit, so branch history is preserved.
 
@@ -99,6 +99,11 @@ The owner's merge consent for a release or a hotfix also covers its merge-back P
 
 ## Deployment
 
-The server runs released versions ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). Every GitHub Release is a release to deploy, so only finished work reaches `main`.
+The owner deploys by hand with `deploy.sh <version>` on the server, and any version may go there ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)):
 
-Until automatic deploys exist, the owner deploys by hand with `deploy.sh <version>` on the server.
+- a release or any tag from `dev`, whose images CI publishes on every merge;
+- a branch in progress, after publishing its images by hand as `sha-<short commit>` (the workflow's manual run).
+
+Until the first release, a branch whose migration changes before its merge can leave the database out of step; reset the database then. After the first release, only tags go to the server.
+
+A future systemd timer will deploy every new GitHub Release by itself. Only finished work reaches `main`, so it needs no human gate.
