@@ -1,16 +1,89 @@
+# the whole Hub in dev mode: `pnpm dev` from the repo root, see README.md
+name: zawosite-dev
+
+x-node: &node
+    build:
+        context: .
+        dockerfile: infra/dev/Dockerfile
+    image: zawosite-dev-node
+    working_dir: /repo
+    volumes:
+        - .:/repo:z
+    environment: &node-env
+        DATABASE_URL: postgresql://hub:hub@postgres:5432/hub
+        PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
+        # dependencies are installed by `deps`, never by a running service
+        pnpm_config_verify_deps_before_run: 'false'
+        NEXT_TELEMETRY_DISABLED: '1'
+        PRISMA_HIDE_UPDATE_MESSAGE: '1'
+
 services:
     postgres:
-        image: postgres:16-alpine
-        container_name: zawosite_postgres
-        restart: unless-stopped
+        image: postgres:18.7-alpine3.24
         environment:
-            POSTGRES_USER: ${POSTGRES_USER}
-            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-            POSTGRES_DB: ${POSTGRES_DB}
+            POSTGRES_USER: hub
+            POSTGRES_PASSWORD: hub
+            POSTGRES_DB: hub
         ports:
-            - '${POSTGRES_PORT}:5432'
+            - 127.0.0.1:5432:5432
         volumes:
-            - postgres_data:/var/lib/postgresql/data
+            - postgres:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U hub -d hub']
+            interval: 2s
+            timeout: 3s
+            retries: 15
+
+    # without Node on the host, node_modules come from here; `pnpm dev` installs on the host first,
+    # so this skips unless the lockfile changed since the last install
+    deps:
+        <<: *node
+        command: sh -c 'cmp -s pnpm-lock.yaml node_modules/.pnpm/lock.yaml || pnpm install --frozen-lockfile'
+
+    migrate:
+        <<: *node
+        command: pnpm --filter api db:deploy
+        depends_on:
+            deps:
+                condition: service_completed_successfully
+            postgres:
+                condition: service_healthy
+
+    api:
+        <<: *node
+        command: pnpm --filter api dev
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    "fetch('http://localhost:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 20
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    web:
+        <<: *node
+        command: pnpm --filter web dev --hostname 0.0.0.0
+        depends_on:
+            deps:
+                condition: service_completed_successfully
+
+    edge:
+        build: infra/nginx
+        image: zawosite-edge
+        environment:
+            PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
+        ports:
+            - 127.0.0.1:80:80
+        depends_on:
+            - web
+            - api
 
 volumes:
-    postgres_data:
+    postgres:

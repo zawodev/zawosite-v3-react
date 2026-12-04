@@ -1,10 +1,15 @@
-# Build outputs & caches
-dist
-.next
-.turbo
 node_modules
+.next
+dist
 coverage
-
-# Generated files
+playwright-report
+test-results
 pnpm-lock.yaml
-generated
+**/generated
+next-env.d.ts
+
+# prose keeps its hand-written layout; Prettier would re-indent lists and pad tables
+*.md
+.private
+.vscode/settings.json
+.pnpm-store
