@@ -56,6 +56,8 @@ server {
         # no-transform keeps a CDN from re-encoding the body or dropping Content-Length, which Unity's loader reads;
         # without `always`, a 404 never gets cached forever
         add_header Cache-Control "public, max-age=31536000, immutable, no-transform";
+        # only the Hub may frame a Game; without a scheme the source follows the page's own, https in production
+        add_header Content-Security-Policy "frame-ancestors ${PUBLIC_DOMAIN}";
     }
 
     location / {

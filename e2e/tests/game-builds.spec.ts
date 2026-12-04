@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { expect, test, type Page } from '@playwright/test';
 
 const domain = process.env['PUBLIC_DOMAIN'] ?? 'localhost';
 const play = `http://play.${domain}`;
@@ -76,5 +78,56 @@ test.describe('a Game Build on play.', () => {
         const response = await request.get(`${play}/fixture/`);
 
         expect(response.status()).toBe(404);
+    });
+});
+
+test.describe('embedding a Game Build', () => {
+    // pages on both sides come from loopback, since Chromium's Local Network Access checks
+    // refuse a frame on localhost inside a page without an address, such as one from page.route
+    async function embedFixture(page: Page) {
+        await page.evaluate((src) => {
+            const frame = document.createElement('iframe');
+            frame.src = src;
+            document.body.append(frame);
+        }, fixtureUrl);
+        return page.frameLocator(`iframe[src="${fixtureUrl}"]`);
+    }
+
+    test('works on the Hub', async ({ page }) => {
+        await page.goto('/en');
+
+        const frame = await embedFixture(page);
+
+        await expect(frame.getByText('Fixture Game Build loaded')).toBeVisible();
+    });
+
+    test.describe('on another origin', () => {
+        let server: Server;
+        let elsewhere: string;
+
+        test.beforeAll(async () => {
+            server = createServer((_, response) => {
+                response.writeHead(200, { 'Content-Type': 'text/html' });
+                response.end('<!doctype html><title>Elsewhere</title>');
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+            elsewhere = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+        });
+
+        test.afterAll(async () => {
+            await new Promise((resolve) => server.close(resolve));
+        });
+
+        test('is refused', async ({ page }) => {
+            await page.goto(elsewhere);
+            const refused = page.waitForEvent('console', (message) =>
+                message.text().includes('frame-ancestors'),
+            );
+
+            const frame = await embedFixture(page);
+
+            await refused;
+            await expect(frame.getByText(/Fixture Game Build/)).toHaveCount(0);
+        });
     });
 });
