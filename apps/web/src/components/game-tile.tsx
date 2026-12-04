@@ -9,6 +9,7 @@ export function GameTile({
     meta,
     tags,
     size = 'small',
+    headingLevel: Heading = 'h3',
 }: {
     href: string;
     title: string;
@@ -17,6 +18,8 @@ export function GameTile({
     meta?: string;
     tags?: ReactNode;
     size?: 'small' | 'large';
+    // the title's heading level follows the page the tile sits on
+    headingLevel?: 'h2' | 'h3';
 }) {
     return (
         <Link
@@ -58,14 +61,14 @@ export function GameTile({
                     size === 'large' ? 'p-6' : 'p-4',
                 )}
             >
-                <h3
+                <Heading
                     className={cn(
                         'font-heading font-bold tracking-tight',
                         size === 'large' ? 'text-3xl md:text-4xl' : 'text-base',
                     )}
                 >
                     {title}
-                </h3>
+                </Heading>
                 {meta && <p className="mt-1 font-mono text-[11px] text-white/75">{meta}</p>}
             </div>
             <span aria-hidden className="tile-accent" />

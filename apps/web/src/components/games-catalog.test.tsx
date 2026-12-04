@@ -137,4 +137,20 @@ describe('GamesCatalog', () => {
 
         await expect(GamesCatalog()).rejects.toThrow('API answered 500');
     });
+
+    it('fails to the error page when the API cannot be reached', async () => {
+        server.use(http.get(`${api}/api/games`, () => HttpResponse.error()));
+
+        await expect(GamesCatalog()).rejects.toThrow(
+            `API could not be reached at ${api}/api/games`,
+        );
+    });
+
+    it('keeps the heading order under the page title', async () => {
+        server.use(http.get(`${api}/api/games`, () => HttpResponse.json([game({ slug: 'only' })])));
+
+        await renderCatalog('en');
+
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('only');
+    });
 });

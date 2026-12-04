@@ -1,8 +1,9 @@
 // the orval client's transport; server-only, because the API's address is internal to the docker network
 
+// the API is down or broken, which no page can recover from, so it goes to the error page
 export class ApiUnavailableError extends Error {
-    constructor(url: string, status: number) {
-        super(`API answered ${status} for ${url}`);
+    constructor(message: string, options?: ErrorOptions) {
+        super(message, options);
         this.name = 'ApiUnavailableError';
     }
 }
@@ -14,11 +15,19 @@ function apiOrigin(): string {
     return origin;
 }
 
-// statuses a route declares come back typed; anything the contract does not describe throws to the error page
+// a 4xx comes back as data, typed by the codes the route declares; a 5xx or no answer at all throws
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const url = new URL(path, apiOrigin());
-    const response = await fetch(url, { cache: 'no-store', ...init });
-    if (response.status >= 500) throw new ApiUnavailableError(url.href, response.status);
+
+    let response: Response;
+    try {
+        response = await fetch(url, { cache: 'no-store', ...init });
+    } catch (error) {
+        throw new ApiUnavailableError(`API could not be reached at ${url.href}`, { cause: error });
+    }
+    if (response.status >= 500) {
+        throw new ApiUnavailableError(`API answered ${response.status} for ${url.href}`);
+    }
 
     return {
         data: await response.json(),

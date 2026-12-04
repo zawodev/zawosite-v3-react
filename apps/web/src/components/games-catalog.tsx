@@ -45,7 +45,7 @@ function Catalog({ games }: { games: GameSummary[] }) {
 
 function CatalogTile({ game, featured }: { game: GameSummary; featured: boolean }) {
     const locale = useLocale();
-    const tag = useTranslations('Tag');
+    const tTag = useTranslations('Tag');
     const build = game.currentBuild;
     const engine = [engineNames[build.engine], build.engineVersion].filter(Boolean).join(' ');
 
@@ -54,11 +54,12 @@ function CatalogTile({ game, featured }: { game: GameSummary; featured: boolean 
             href={`/games/${game.slug}`}
             title={inHubLanguage(game.title, locale)}
             thumbnail={game.thumbnail}
+            headingLevel="h2"
             meta={`${engine} · ${build.version}`}
             tags={
                 <>
-                    {featured && <Tag tone="yellow">{tag('featured')}</Tag>}
-                    {game.inDevelopment && <Tag tone="red">{tag('inDevelopment')}</Tag>}
+                    {featured && <Tag tone="yellow">{tTag('featured')}</Tag>}
+                    {game.inDevelopment && <Tag tone="red">{tTag('inDevelopment')}</Tag>}
                     {game.tags.map((gameTag) => (
                         <Tag key={gameTag.id}>{inHubLanguage(gameTag.name, locale)}</Tag>
                     ))}
