@@ -31,7 +31,7 @@ The authoritative server process of one Online Game, separate from the Hub's own
 _Avoid_: microservice, game backend
 
 **Publishing**:
-Making a Game Build the one the Hub serves for its Game, which replaces the previous Game Build; publishing a Game Build for a Game the Hub does not know yet adds that Game. Only the current Game Build is kept: a Game's history lives in its own repository.
+Making a Game Build the one the Hub serves for its Game, which replaces the previous Game Build; publishing a Game Build for a Game the Hub does not know yet adds that Game. Only the current Game Build's files are kept; every earlier Game Build remains only as a record of its version and publish date.
 _Avoid_: upload, deploy, release
 
 **Tag**:
