@@ -218,6 +218,8 @@
 .tag-flag {
     padding: 3px 16px 3px 9px;
     letter-spacing: 0.04em;
+    /* capitals at 10px swallow a normal space */
+    word-spacing: 0.25em;
     text-transform: uppercase;
     font-size: 10px;
     clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
