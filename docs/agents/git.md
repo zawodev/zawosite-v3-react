@@ -49,27 +49,56 @@ Merge with `gh pr merge <n> --merge --delete-branch` into the branch's base, and
 
 ## Versioning
 
-Semver lives only in the root `package.json`. Workspace package versions are not maintained. The major version stays 3, because a new major means rewriting the site.
+A version is `3.MINOR.PATCH`, and it lives only in annotated git tags `vX.Y.Z`. No file in the repository holds it ([ADR-0012](../adr/0012-dev-and-main-branches.md)).
 
-- **`dev`** carries the next minor as a prerelease: `X.Y.0-dev.N`. Every path B PR into `dev` sets N to one above the highest existing `vX.Y.0-dev.*` tag. Path A PRs and Dependabot PRs do not bump the version.
-- **Release:** the owner decides that the minor on `dev` is complete and asks for a release. Open a PR `dev → main` titled `Release vX.Y.0`, whose last commit sets `X.Y.0`.
+- **Major** stays 3, because a new major means rewriting the site.
+- **Minor** is a release line. `v3.0` is everything up to the first production release, `v3.1` everything up to the next one. The roadmap names lines, never patches.
+- **Patch** counts merges into `dev`. Every PR merged into `dev` gets the next one, whatever it changes: tickets, docs, Dependabot updates and merge-backs alike.
 
-  Once it is merged, run on `main`:
+### Tagging a merge into `dev`
 
-  ```sh
-  git tag -a vX.Y.0 -m vX.Y.0 && git push origin vX.Y.0 && gh release create vX.Y.0 --generate-notes
-  ```
+Take the highest tag. If its line already has a GitHub Release, the merge opens the next line at `.0`; otherwise it gets the next patch:
 
-  Then open a PR into `dev` from a `chore/start-vX.Y+1.0-dev` branch cut from `dev`. That branch merges in `main` and sets `X.Y+1.0-dev.0`.
-- **Hotfix:** set `X.Y.Z+1` on the hotfix branch, merge the PR into `main`, then tag it and create the release as above. Finally merge `main` back into `dev` through a PR from a `chore/merge-back-vX.Y.Z+1` branch cut from `dev`. When resolving the conflict in `package.json`, keep `dev`'s prerelease version.
-- **Before v3.0.0:** `dev` carries `3.0.0-dev.N`, and the first `dev → main` release gives `v3.0.0`.
+```bash
+git fetch --tags
+latest=$(git tag -l 'v*' --sort=-v:refname | head -1)   # e.g. v3.0.17
+line=${latest%.*}                                        # v3.0
+if gh release list --json tagName --jq '.[].tagName' | grep -q "^$line\."; then
+  next="${line%.*}.$(( ${line##*.} + 1 )).0"             # v3.1.0
+else
+  next="$line.$(( ${latest##*.} + 1 ))"                  # v3.0.18
+fi
+git tag -a "$next" -m "$next" origin/dev && git push origin "$next"
+```
+
+The tag goes on the merge commit, right after the merge. Until CI tags merges into `dev` by itself, the `close-out` skill does it.
+
+### Release
+
+The owner decides that a line is complete and asks for a release. The release is the tag on the tip of `dev`, for example `v3.0.17`; nothing is bumped.
+
+1. Open a PR `dev → main` titled `Release v3.0`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if a merge landed without one, tag it first.
+2. Merge it. The merge commit on `main` stays untagged: its tree is the tagged commit's.
+3. Create the GitHub Release on the existing tag, with notes since the previous release (omit `--notes-start-tag` for the first one):
+
+   ```sh
+   gh release create v3.0.17 --verify-tag --latest --title v3.0.17 --generate-notes --notes-start-tag <previous release tag>
+   ```
+
+The next merge into `dev` then opens `v3.1.0` by the rule above.
+
+### Hotfix
+
+A hotfix continues the patches of the released line: after release `v3.0.17`, the first hotfix is `v3.0.18`, while `dev` is already on `v3.1.*`, so the numbers never collide.
+
+1. Cut `hotfix/<issue#>-<slug>` from `main` and open a PR into `main`.
+2. After the merge, tag the merge commit on `main` with the highest `v3.0.*` tag plus one patch, push it, and create its GitHub Release as above.
+3. Merge `main` back into `dev` through a PR from a `chore/merge-back-<tag>` branch cut from `dev`. It is tagged like any other merge into `dev`.
 
 The owner's merge consent for a release or a hotfix also covers its merge-back PR into `dev`.
 
-The version bump is the last commit on the branch before merge: `chore(release): vX.Y.Z[-dev.N]`. If another PR claimed the same N first, merge the base in again and bump again. After the merge, tag the merge commit with an annotated tag of the same name and push the tag.
-
 ## Deployment
 
-The server runs `main` ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). Every tag on `main` is a release to deploy, so only finished work reaches `main`.
+The server runs released versions ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). Every GitHub Release is a release to deploy, so only finished work reaches `main`.
 
 Until automatic deploys exist, the owner deploys by hand with `deploy.sh <version>` on the server.

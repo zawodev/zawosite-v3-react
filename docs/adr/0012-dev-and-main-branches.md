@@ -5,22 +5,28 @@ There are two long-lived branches. All work, tickets and docs alike, merges into
 - **releases**, a `dev → main` PR made when the owner decides a minor is complete;
 - **hotfixes**, branched from `main`.
 
-Every tag on `main` deploys automatically ([ADR-0011](0011-ci-built-images-and-deploys.md)), so `main` must never hold half a feature. Tickets on the way to a minor routinely do.
+Every GitHub Release deploys automatically ([ADR-0011](0011-ci-built-images-and-deploys.md)), so `main` must never hold half a feature. Tickets on the way to a minor routinely do.
 
 ## Versions
 
-`dev` carries the next minor as a semver prerelease, `3.1.0-dev.N`, and every ticket bumps N and is tagged. `main` gets `3.1.0` at release and `3.1.1` for a hotfix. The prerelease suffix keeps the two lines apart. Without it, the fourth ticket after v3.1.0 and the first hotfix would both claim `3.1.1`.
+A version is `3.MINOR.PATCH`, kept only in git tags. The minor is a release line: `v3.0` is everything up to the first production release, `v3.1` everything up to the next. The patch counts merges: every PR merged into `dev` is tagged with the next patch, whatever it changes. A release is the tag on the tip of `dev`, say `v3.0.17`, marked by a GitHub Release; nothing is bumped for it. The first merge after it opens the next line, `v3.1.0`.
 
-Releases are tags with GitHub Releases, not branches. Rolling back means deploying an older tag. The working rules live in [`docs/agents/git.md`](../agents/git.md).
+A hotfix continues the released line: `v3.0.18` on `main`. `dev` has moved on to `v3.1.*` by then, so the two never claim the same number.
+
+Rolling back means deploying an older tag. The working rules live in [`docs/agents/git.md`](../agents/git.md).
 
 ## Considered Options
 
 - **Trunk with feature flags:** every merge would stay deployable by hiding unfinished features behind env flags. Rejected because every feature would carry flag code, and every flag would have to be removed later.
 - **One `release/X.Y` branch per minor:** this gives the same isolation, but the integration branch changes its name every release, and agents would have to find the current one.
-- **Patch versions for tickets on `dev` (the owner's first idea):** the numbers collide with hotfixes, as described above.
+- **Prereleases on `dev`, `3.1.0-dev.N` (used until v3.0.5):** the owner found the suffix ugly, and every ticket needed a version commit, which also blocked Dependabot from rebasing its own PRs.
+- **Classic semver, a minor for a feature and a patch for a fix:** every PR would need that judgement, and a fix merged into `dev` right after a release would take the number the first hotfix needs. The Hub has no API consumers whom the number would promise anything.
+- **A separate release tag, such as `release-v3.0.17` or `v3.0.17-release`:** two names for one version, and in semver a `-` suffix marks a prerelease, which sorts before `3.0.17`.
+- **The version in `package.json`:** every merge would need a version commit, and two open PRs would race for the same number. A tag is created after the merge, when the order is known.
 
 ## Consequences
 
-- After a release or a hotfix, `main` is merged back into `dev`. After a release, `dev` moves on to the next minor's `-dev.0`.
+- After a hotfix, `main` is merged back into `dev`. A release needs no merge-back: `main` holds nothing `dev` lacks.
+- The roadmap names lines, such as "sign-in in v3.1", never patches.
 - Dependabot PRs target `dev`.
 - The major version stays 3, because a new major means rewriting the site.

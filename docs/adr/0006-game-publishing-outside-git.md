@@ -15,8 +15,8 @@ Agents publish through the same API. Only the current Game Build's files are kep
 ## Considered Options
 
 - **Game Builds in this repository, published by PR:** it would fit, because the largest file is 82 MB against GitHub's 100 MiB limit. Rejected because history grows forever: the v2 `.git` is already 427 MB after 17 build commits, and every wtz build would add about 35 MB. Every publish would also need a PR and a redeploy, which ties the Hub's releases to the Games'.
-- **A config file in the repository (the v2 way):** hand-editing it was the pain point. Game data would also be split from Roles, which live in the database from v3.2.0.
-- **An upload form on the Hub:** it needs sign-in and the Admin role, which v3.0.0 does not have. It also cannot carry 220 MB through Cloudflare's 100 MB request limit without chunking, and unpacking uploaded archives on the server has a known attack surface. Only the owner ever publishes, so this is not a User feature.
+- **A config file in the repository (the v2 way):** hand-editing it was the pain point. Game data would also be split from Roles, which live in the database from v3.2.
+- **An upload form on the Hub:** it needs sign-in and the Admin role, which v3.0 does not have. It also cannot carry 220 MB through Cloudflare's 100 MB request limit without chunking, and unpacking uploaded archives on the server has a known attack surface. Only the owner ever publishes, so this is not a User feature.
 - **Cloudflare R2, or a Cloudflare Cache Rule for Game Builds:** R2 effectively requires a payment method with no hard spend cap ([R2 research](https://github.com/zawodev/zawosite-v3-react/issues/22)), and the owner rules out paid services. Edge-caching large files from the origin on the Free plan sits on the wrong side of the CDN terms. Each player's browser cache makes a Game Build download once per player per version, which is enough at this scale.
 
 ## Consequences
