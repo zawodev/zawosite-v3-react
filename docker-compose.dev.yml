@@ -71,6 +71,9 @@ services:
     web:
         <<: *node
         command: pnpm --filter web dev --hostname 0.0.0.0
+        environment:
+            <<: *node-env
+            API_URL: http://api:4000
         depends_on:
             deps:
                 condition: service_completed_successfully
