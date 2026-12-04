@@ -13,7 +13,7 @@ Game Builds get their own origin because a browser treats code from an origin as
 
 ## Consequences
 
-- The split is fixed from v3.0.0 even though nothing signs in yet. Moving Game Builds to another origin later would lose every player's saves, because IndexedDB is per origin.
+- The split is fixed from v3.0 even though nothing signs in yet. Moving Game Builds to another origin later would lose every player's saves, because IndexedDB is per origin.
 - `play.` and the apex are the same site, so `SameSite=Lax` does not stop a Game from sending a cookie-bearing form POST to the API. The API therefore rejects cookie-authenticated writes whose `Origin` is not the Hub's.
 - The API allows CORS from `play.` without credentials, for Games sending a Game Token.
 - Threaded Game Builds would need `Cross-Origin-Resource-Policy: same-site` on top of the COOP/COEP headers from the [Game Build serving research](https://github.com/zawodev/zawosite-v3-react/issues/4). Today's single-threaded exports need neither.

@@ -1,6 +1,6 @@
-# CI builds the images, the server pulls them, and every tag on `main` is deployed
+# CI builds the images, the server pulls them, and every GitHub Release is deployed
 
-GitHub Actions builds the `web` and `api` images on every PR, as a check. For every tag on `main` it also publishes them to GHCR as `ghcr.io/zawodev/zawosite-<app>:<version>`. The server pulls the version named by `HUB_VERSION` and builds nothing. This has three benefits:
+GitHub Actions builds the `web` and `api` images on every PR, as a check. For every version tag it also publishes them to GHCR as `ghcr.io/zawodev/zawosite-<app>:<version>`. The server pulls the version named by `HUB_VERSION` and builds nothing. This has three benefits:
 
 - What runs is exactly the image CI tested.
 - The server's four cores are not spent on builds while Game Servers are running.
@@ -14,7 +14,7 @@ Images carry no domain. Hostnames come from `PUBLIC_DOMAIN` in the server's `.en
 
 A deploy is one script, `deploy.sh <version>`. It dumps the database, pulls the images and runs `up -d`. In compose, `migrate` runs before `api` starts.
 
-Automatic deploy comes later. It will be a systemd timer on the server that notices a new tag on `main` and runs the same script, so nothing outside connects to the server. Every tag on `main` deploys with no human gate, because only finished releases and hotfixes reach `main` ([ADR-0012](0012-dev-and-main-branches.md)).
+Automatic deploy comes later. It will be a systemd timer on the server that notices a new GitHub Release and runs the same script, so nothing outside connects to the server. Every GitHub Release deploys with no human gate, because only finished releases and hotfixes get one ([ADR-0012](0012-dev-and-main-branches.md)).
 
 ## Backups
 

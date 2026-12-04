@@ -1,6 +1,6 @@
-# The Hub is bilingual from v3.0.0, with the Hub Language in every URL
+# The Hub is bilingual from v3.0, with the Hub Language in every URL
 
-The Hub is shown in English or Polish. Every page lives under a language prefix, `/en/…` or `/pl/…`, and [next-intl](https://next-intl.dev) does the work: routing, message catalogs, plurals, and date and number formatting. It is in v3.0.0 because adding it later means moving every page under a new URL segment, pulling every string out of every component, rewriting text-based tests and redirecting every old link.
+The Hub is shown in English or Polish. Every page lives under a language prefix, `/en/…` or `/pl/…`, and [next-intl](https://next-intl.dev) does the work: routing, message catalogs, plurals, and date and number formatting. It is in v3.0 because adding it later means moving every page under a new URL segment, pulling every string out of every component, rewriting text-based tests and redirecting every old link.
 
 ## Routing
 
