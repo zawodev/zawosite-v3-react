@@ -9,7 +9,7 @@ Every GitHub Release deploys automatically ([ADR-0011](0011-ci-built-images-and-
 
 ## Versions
 
-A version is `3.MINOR.PATCH`, kept only in git tags. The minor is a release line: `v3.0` is everything up to the first production release, `v3.1` everything up to the next. The patch counts merges: every PR merged into `dev` is tagged with the next patch, whatever it changes. A release is the tag on the tip of `dev`, say `v3.0.17`, marked by a GitHub Release; nothing is bumped for it. The first merge after it opens the next line, `v3.1.0`.
+A version is `3.MINOR.PATCH`, kept only in git tags. The minor counts releases: whenever the owner wants something new on the server, the tip of `dev` is released, and the next merge opens a new minor. The patch counts merges: every PR merged into `dev` is tagged with the next patch, whatever it changes. A release is the tag on the tip of `dev`, say `v3.0.17`, marked by a GitHub Release; nothing is bumped for it. The first merge after it opens the next line, `v3.1.0`.
 
 A hotfix continues the released line: `v3.0.18` on `main`. `dev` has moved on to `v3.1.*` by then, so the two never claim the same number.
 
@@ -27,6 +27,6 @@ Rolling back means deploying an older tag. The working rules live in [`docs/agen
 ## Consequences
 
 - After a hotfix, `main` is merged back into `dev`. A release needs no merge-back: `main` holds nothing `dev` lacks.
-- The roadmap names lines, such as "sign-in in v3.1", never patches.
+- The roadmap orders features but names no versions. A release ships whatever is ready, and no release waits for a planned feature.
 - Dependabot PRs target `dev`.
 - The major version stays 3, because a new major means rewriting the site.

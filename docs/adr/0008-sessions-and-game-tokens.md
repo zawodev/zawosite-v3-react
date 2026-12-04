@@ -1,6 +1,6 @@
 # Database sessions through Better Auth for people, Game Tokens for Games
 
-From v3.1, people sign in through [Better Auth](https://www.better-auth.com/), pinned to an exact version. Sessions live in PostgreSQL, and the browser holds them in an HttpOnly, Secure, `SameSite=Lax` cookie scoped to the Hub's host only. Sessions are kept in the database because revoking access has to take effect at once, for example when signing out everywhere, banning someone or taking the Admin role away. Because the API shares the Hub's origin ([ADR-0007](0007-hub-origin-and-game-hosts.md)), Next.js SSR can forward this cookie to the API ([ADR-0001](0001-nextjs-as-presentation-layer.md)).
+When sign-in arrives, people sign in through [Better Auth](https://www.better-auth.com/), pinned to an exact version. Sessions live in PostgreSQL, and the browser holds them in an HttpOnly, Secure, `SameSite=Lax` cookie scoped to the Hub's host only. Sessions are kept in the database because revoking access has to take effect at once, for example when signing out everywhere, banning someone or taking the Admin role away. Because the API shares the Hub's origin ([ADR-0007](0007-hub-origin-and-game-hosts.md)), Next.js SSR can forward this cookie to the API ([ADR-0001](0001-nextjs-as-presentation-layer.md)).
 
 ## Games and Game Servers
 
