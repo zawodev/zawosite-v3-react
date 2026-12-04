@@ -5,6 +5,8 @@ Dependabot (`.github/dependabot.yml`) opens two kinds of PR into `dev`:
 - a weekly grouped PR each for npm, Docker images in Dockerfiles, Docker images in compose files and GitHub Actions; a version is proposed only once it is 3 days old, because pnpm refuses packages younger than a day;
 - a security PR as soon as an advisory lands; these skip the waiting period, so one for a package released that same day can fail the install until the day has passed.
 
+nginx in `infra/nginx` is the one image Dependabot does not follow: its tag comes from an `ARG` and its source and the Brotli module are pinned by sha256. Bump it by hand when a new nginx release is out, updating the version and every checksum, which must be checked against the nginx.org PGP signature.
+
 Alerts and security PRs are switched on for the repository, not in the file: `gh api -X PUT repos/zawodev/zawosite-v3-react/vulnerability-alerts` and `.../automated-security-fixes`.
 
 Every PR runs the CI checks (`.github/workflows/ci.yml`), and branch protection keeps a red PR from merging ([git.md](git.md)).

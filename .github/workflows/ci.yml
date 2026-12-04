@@ -28,7 +28,7 @@ jobs:
             - run: pnpm lint
             - run: pnpm format:check
             - run: pnpm typecheck
-            # every package's Vitest, including the API's Testcontainers Postgres and the catalog key parity test
+            # unit tests only: the e2e suite needs a running stack, which arrives with the production compose
             - run: pnpm test
 
     image:

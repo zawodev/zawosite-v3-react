@@ -22,7 +22,9 @@ updates:
             update-types: [version-update:semver-major]
 
     - package-ecosystem: docker
-      directories: [/apps/web, /apps/api, /infra/dev, /infra/nginx]
+      # infra/nginx is left out: its image tag comes from an ARG, which Dependabot cannot follow, and the
+      # nginx source is pinned by sha256, so its version is bumped by hand, see docs/agents/dependencies.md
+      directories: [/apps/web, /apps/api, /infra/dev]
       target-branch: dev
       schedule:
           interval: weekly

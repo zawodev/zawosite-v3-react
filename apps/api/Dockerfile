@@ -1,26 +1,34 @@
 # built from the repo root: docker build -f apps/api/Dockerfile .
-FROM node:24.23.0-trixie-slim AS deps
+FROM node:24.23.0-trixie-slim AS base
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /repo
-
 # pnpm checks the lockfile against every workspace manifest, even with a filter
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/
 COPY e2e/package.json e2e/
-# the api's postinstall generates the Prisma client, so the schema is needed before installing
 COPY apps/api/package.json apps/api/prisma.config.ts apps/api/
 COPY apps/api/prisma apps/api/prisma
+
+# the Prisma CLI is a dev dependency and generates the client here; its tree holds prereleases (ADR-0005)
+FROM base AS generate
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --prod --filter api
+    pnpm install --frozen-lockfile --filter api
+
+# the client lists the Prisma CLI as an optional peer, so only --no-optional keeps the CLI and its prereleases out;
+# no scripts either, because the postinstall would call that CLI
+FROM base AS prod-deps
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter api
 
 FROM node:24.23.0-trixie-slim
 
 ENV NODE_ENV=production
 WORKDIR /repo
-COPY --from=deps /repo ./
+COPY --from=prod-deps /repo ./
 COPY apps/api/src apps/api/src
+COPY --from=generate /repo/apps/api/src/generated apps/api/src/generated
 
 USER node
 WORKDIR /repo/apps/api
