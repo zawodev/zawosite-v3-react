@@ -2,7 +2,7 @@ packages:
     - apps/*
     - e2e
 
-# build scripts run only for packages that need them; testcontainers' ssh deps stay off
+# build scripts run only where needed: testcontainers' ssh deps and next-intl's unused extractor stay off
 allowBuilds:
     '@prisma/engines': true
     prisma: true
@@ -10,3 +10,5 @@ allowBuilds:
     cpu-features: false
     ssh2: false
     protobufjs: false
+    '@parcel/watcher': false
+    '@swc/core': false
