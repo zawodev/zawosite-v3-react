@@ -22,7 +22,7 @@ Add `needs-info` with a comment listing the missing facts when the gap is in the
 
 ## 3. Claim
 
-`gh issue edit <n> --add-assignee @me`, set the board status to In Progress, then create the branch from fresh `main` (`docs/agents/git.md`).
+`gh issue edit <n> --add-assignee @me`, set the board status to In Progress, then create the branch from fresh `dev` (`docs/agents/git.md`).
 
 When the ticket clearly splits into several sizeable stages, name the stages to the owner now. Each stage runs steps 4–6 and waits for the owner's review before the next one starts; only the final stage goes to `close-out`.
 
@@ -35,7 +35,7 @@ Call the Skill tool for `tdd` and work red-green-refactor at the seams the brief
 Done means all of these hold, checked in this order:
 
 1. full test suite, typecheck, lint and format are green (root `package.json` scripts);
-2. the Skill tool for `code-review` ran against the merge-base with `main`, and every finding is fixed or explicitly reported as left;
+2. the Skill tool for `code-review` ran against the merge-base with `dev`, and every finding is fixed or explicitly reported as left;
 3. for a change the owner can see, the app was launched (Skill tool `run`) and the change observed working;
 4. everything is committed and pushed.
 
