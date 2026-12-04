@@ -56,6 +56,10 @@ _Avoid_: guest, anonymous user
 A person with a Hub account, created by signing in through a Sign-in Provider; the Hub stores no passwords.
 _Avoid_: account, member, player
 
+**Game Token**:
+A short-lived pass that lets a Game act for one signed-in User in that Game alone, given to the Game by the Hub; the Game never holds the User's sign-in itself. Only Games that talk to the Hub as a User ask for one.
+_Avoid_: session, auth token, access token
+
 **Sign-in Provider**:
 An external identity service a User signs in with: Google or Discord.
 _Avoid_: OAuth app, social login
