@@ -1,5 +1,5 @@
 # built from the repo root: docker build -f apps/api/Dockerfile .
-FROM node:24.23.0-trixie-slim AS base
+FROM node:26.14.0-trixie-slim AS base
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -22,7 +22,7 @@ FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter api
 
-FROM node:24.23.0-trixie-slim
+FROM node:26.14.0-trixie-slim
 
 ENV NODE_ENV=production
 WORKDIR /repo
