@@ -84,7 +84,7 @@ services:
         environment:
             PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
         volumes:
-            # the e2e fixture Game Build, until the publisher has a dev build directory to write to
+            # the e2e fixture Game Build by default, which the Playwright suite expects to find
             - ${GAME_BUILDS_DIR:-./e2e/fixtures/game-builds}:/srv/game-builds:ro,z
         ports:
             - 127.0.0.1:80:80
