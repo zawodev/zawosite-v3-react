@@ -7,6 +7,23 @@ Two long-lived branches ([ADR-0012](../adr/0012-dev-and-main-branches.md)):
 
 Every change reaches either one as a PR merged with a merge commit, so branch history is preserved.
 
+Branch protection enforces this on both, for admins too: a PR is required, the CI checks `Checks`, `Image (web)` and `Image (api)` must pass, and force pushes and deletion are refused. A job renamed in `.github/workflows/ci.yml` must be renamed here and in the protection as well, or every PR waits for a check that never reports. To set it up again:
+
+```sh
+for branch in dev main; do
+  gh api -X PUT repos/zawodev/zawosite-v3-react/branches/$branch/protection --input - <<'JSON'
+{
+  "required_status_checks": { "strict": false, "contexts": ["Checks", "Image (web)", "Image (api)"] },
+  "enforce_admins": true,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+done
+```
+
 ## Branches
 
 Cut every branch from an up-to-date `dev` (`git switch dev && git pull --ff-only`). The one exception is a hotfix, which is cut from `main`. Slugs are short English kebab-case.

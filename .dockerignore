@@ -1,0 +1,21 @@
+# an allowlist: the repo root also holds .env, private notes and agent worktrees, none of which belong in an image
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/
+!e2e/package.json
+
+# app-level env files hold secrets too, and next build would bake their public values into the image
+**/.env*
+
+# rebuilt inside the image, and the host's copies are built for another platform
+**/node_modules
+apps/web/.next
+apps/web/next-env.d.ts
+apps/api/src/generated
+
+# images never run tests, so a test-only change keeps the build cache
+**/*.test.ts
+**/*.test.tsx
