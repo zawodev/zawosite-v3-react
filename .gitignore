@@ -1,27 +1,27 @@
-# Dependencies
+# dependencies
 node_modules
 .pnpm-store
 
-# Local env files
+# local env files
 .env
 .env.*
 !.env.example
 
-# Testing
+# testing
 coverage
 playwright-report
 test-results
 
-# Build outputs
+# build outputs
 .next/
 dist
 *.tsbuildinfo
 next-env.d.ts
 
-# Generated code
+# generated code
 **/src/generated/
 
-# Misc
+# misc
 .DS_Store
 *.pem
 npm-debug.log*

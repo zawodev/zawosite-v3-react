@@ -16,8 +16,13 @@ server {
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    # here rather than in a location: a location with its own proxy_set_header inherits none of these
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    # edge does the compressing, so upstreams answer uncompressed
+    proxy_set_header Accept-Encoding "";
 
-    location /api/ {
+    location /api {
         set $api http://api:4000;
         proxy_pass $api;
     }
@@ -25,8 +30,5 @@ server {
     location / {
         set $web http://web:3000;
         proxy_pass $web;
-        # websockets for Next.js hot reload in dev
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
     }
 }

@@ -34,10 +34,11 @@ services:
             timeout: 3s
             retries: 15
 
-    # a fresh clone without Node on the host gets its node_modules here; `pnpm dev` installs on the host
+    # without Node on the host, node_modules come from here; `pnpm dev` installs on the host first,
+    # so this skips unless the lockfile changed since the last install
     deps:
         <<: *node
-        command: sh -c 'test -f node_modules/.modules.yaml || pnpm install --frozen-lockfile'
+        command: sh -c 'cmp -s pnpm-lock.yaml node_modules/.pnpm/lock.yaml || pnpm install --frozen-lockfile'
 
     migrate:
         <<: *node

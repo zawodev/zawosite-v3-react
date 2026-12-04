@@ -3,6 +3,8 @@ ARG NGINX_VERSION=1.30.8
 # nginx.org ships no Brotli package, so the module is built against the exact nginx release
 FROM nginx:${NGINX_VERSION}-alpine3.24 AS brotli
 ARG NGINX_VERSION
+# checked against nginx.org's PGP signature of the release
+ARG NGINX_SHA256=f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1
 ARG NGX_BROTLI_COMMIT=53e0fb55f250f48fe80c0ddbf6c0f7103cdbaae1
 ARG NGX_BROTLI_SHA256=27a4352dae4ba4922f9f013f3f0d02359aceeef2701872efa42849c3ba05457a
 # the brotli release that NGX_BROTLI_COMMIT pins as its submodule
@@ -20,7 +22,9 @@ RUN wget -qO brotli.tar.gz "https://github.com/google/brotli/archive/refs/tags/v
 RUN cmake -S ngx_brotli/deps/brotli -B ngx_brotli/deps/brotli/out \
         -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
     && cmake --build ngx_brotli/deps/brotli/out --target brotlienc
-RUN wget -qO- "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz" | tar -xz \
+RUN wget -qO nginx.tar.gz "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz" \
+    && echo "${NGINX_SHA256}  nginx.tar.gz" | sha256sum -c - \
+    && tar -xzf nginx.tar.gz \
     && cd "nginx-${NGINX_VERSION}" \
     && ./configure --with-compat --add-dynamic-module=../ngx_brotli \
     && make modules

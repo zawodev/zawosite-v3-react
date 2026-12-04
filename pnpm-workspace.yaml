@@ -2,6 +2,10 @@ packages:
     - apps/*
     - e2e
 
+# node_modules made in the dev container and on the host point at different stores;
+# switching between them reinstalls instead of asking for a TTY
+confirmModulesPurge: false
+
 # build scripts run only where needed: testcontainers' ssh deps and next-intl's unused extractor stay off
 allowBuilds:
     '@prisma/engines': true
