@@ -8,13 +8,20 @@ describe('GET /api/openapi.json', () => {
         const prisma = createPrisma('postgresql://hub:hub@127.0.0.1:1/hub');
         const app = await buildApp({ prisma });
 
-        const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
+        try {
+            const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
 
-        expect(response.statusCode).toBe(200);
-        const document = response.json();
-        expect(document.openapi).toMatch(/^3\./);
-        expect(Object.keys(document.paths['/api/health'].get.responses)).toEqual(['200', '503']);
-        expect(document.paths['/api/openapi.json']).toBeUndefined();
-        await app.close();
+            expect(response.statusCode).toBe(200);
+            const document = response.json();
+            expect(document.openapi).toMatch(/^3\./);
+            expect(Object.keys(document.paths['/api/health'].get.responses)).toEqual([
+                '200',
+                '503',
+            ]);
+            expect(document.paths['/api/openapi.json']).toBeUndefined();
+        } finally {
+            await app.close();
+            await prisma.$disconnect();
+        }
     });
 });

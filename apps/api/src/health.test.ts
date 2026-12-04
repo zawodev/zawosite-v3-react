@@ -33,11 +33,14 @@ describe('GET /api/health', () => {
         const unreachable = createPrisma('postgresql://hub:hub@127.0.0.1:1/hub');
         const offlineApp = await buildApp({ prisma: unreachable });
 
-        const response = await offlineApp.inject({ method: 'GET', url: '/api/health' });
+        try {
+            const response = await offlineApp.inject({ method: 'GET', url: '/api/health' });
 
-        expect(response.statusCode).toBe(503);
-        expect(response.json()).toEqual({ code: 'DATABASE_UNAVAILABLE' });
-        await offlineApp.close();
-        await unreachable.$disconnect();
+            expect(response.statusCode).toBe(503);
+            expect(response.json()).toEqual({ code: 'DATABASE_UNAVAILABLE' });
+        } finally {
+            await offlineApp.close();
+            await unreachable.$disconnect();
+        }
     });
 });

@@ -7,6 +7,6 @@ RUN corepack enable
 USER node
 WORKDIR /repo
 
-# bakes the pnpm version pinned in package.json into the image
+# without pnpm in the image, every container start would download it again
 COPY --chown=node:node package.json /tmp/corepack/package.json
 RUN cd /tmp/corepack && corepack install

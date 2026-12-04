@@ -21,6 +21,8 @@ This installs dependencies on the host, then starts `postgres`, `migrate`, `api`
 
 Without Node on the host, `docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing.
 
+The dev containers run as uid 1000 and write into the repo (`node_modules`, `.next`, generated code), so the host user needs uid 1000 too.
+
 | Command | Does |
 | --- | --- |
 | `pnpm test` | unit and API tests (Vitest; API tests start PostgreSQL in Testcontainers) |
