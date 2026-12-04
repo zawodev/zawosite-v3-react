@@ -41,36 +41,6 @@
         "intro": "Wszystkie wspólne komponenty Huba w obu motywach. Ta strona nie jest nigdzie podlinkowana.",
         "light": "Jasny motyw",
         "dark": "Ciemny motyw",
-        "decisions": {
-            "title": "Do wyboru",
-            "intro": "Otwarte punkty z kierunku wizualnego. Każdy wariant jest pokazany w obu motywach; wybierz po jednym z każdego wiersza."
-        },
-        "options": {
-            "stripe": {
-                "title": "Pasek na górze",
-                "scarf": "A · szalik, 5 px (prototyp)",
-                "scarfBold": "B · grubszy szalik z pomarańczem, wolno się przesuwa",
-                "bands": "C · dwa płaskie pasy, żółty nad czerwonym"
-            },
-            "tile": {
-                "title": "Rogi kafla Gry",
-                "plain": "A · kwadratowy; po najechaniu u dołu rośnie żółto-czerwony pasek",
-                "sticker": "B · kwadratowy z ramką; po najechaniu unosi się z żółtym cieniem",
-                "rounded": "C · zaokrąglony jak w Emberze; po najechaniu podświetla się ramka"
-            },
-            "heading": {
-                "title": "Znacznik nagłówka sekcji",
-                "triangle": "A · czerwony trójkąt (prototyp)",
-                "eyebrow": "B · mały podpis nad nagłówkiem, jak w Emberze",
-                "bar": "C · żółto-czerwona belka"
-            },
-            "tag": {
-                "title": "Kształt Tagu",
-                "swallowtail": "A · proporczyk z wcięciem (prototyp)",
-                "flag": "B · szpiczasta flaga, wersaliki",
-                "chip": "C · pigułka z kropką, jak w Emberze"
-            }
-        },
         "sections": {
             "palette": "Paleta",
             "typography": "Typografia",
@@ -82,7 +52,6 @@
         },
         "samples": {
             "heading": "Wszystkie Gry",
-            "eyebrow": "Katalog",
             "count": "5 Gier",
             "play": "Graj",
             "gamePage": "Strona Gry",

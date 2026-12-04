@@ -3,11 +3,10 @@ import { hasLocale, useTranslations } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { GameTile, type TileFrame } from '@/components/game-tile';
+import { GameTile } from '@/components/game-tile';
 import { LanguageSwitcher } from '@/components/language-switcher';
-import { SectionHeading, type HeadingMarker } from '@/components/section-heading';
-import { Stripe, type StripeVariant } from '@/components/stripe';
-import { Tag, type TagShape } from '@/components/tag';
+import { SectionHeading } from '@/components/section-heading';
+import { Tag } from '@/components/tag';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Button } from '@/components/ui/button';
 import { routing } from '@/i18n/routing';
@@ -54,116 +53,21 @@ function Panel({ theme, children }: { theme: Theme; children: ReactNode }) {
     );
 }
 
-// one option rendered in both themes, side by side
-function Option({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{label}</p>
-            <div className="grid gap-3 md:grid-cols-2">
-                {themes.map((theme) => (
-                    <div
-                        key={theme}
-                        data-theme={theme}
-                        className="border border-border bg-background p-4 text-foreground"
-                    >
-                        {children}
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function Decisions() {
-    const t = useTranslations('Showcase');
-    const tag = useTranslations('Tag');
-    const stripes = [
-        ['scarf', 'scarf'],
-        ['scarf-bold', 'scarfBold'],
-        ['bands', 'bands'],
-    ] as const satisfies readonly (readonly [StripeVariant, string])[];
-    const frames = ['plain', 'sticker', 'rounded'] as const satisfies readonly TileFrame[];
-    const markers = ['triangle', 'eyebrow', 'bar'] as const satisfies readonly HeadingMarker[];
-    const shapes = ['swallowtail', 'flag', 'chip'] as const satisfies readonly TagShape[];
-
-    return (
-        <section className="flex flex-col gap-10">
-            <div>
-                <h2 className="font-heading text-3xl font-bold tracking-tight">
-                    {t('decisions.title')}
-                </h2>
-                <p className="mt-2 text-muted-foreground">{t('decisions.intro')}</p>
-            </div>
-
-            <div className="flex flex-col gap-5">
-                <h3 className="text-lg font-semibold">{t('options.stripe.title')}</h3>
-                {stripes.map(([variant, key]) => (
-                    <Option key={variant} label={t(`options.stripe.${key}`)}>
-                        <Stripe variant={variant} />
-                        <div className="mt-3 h-6 w-40 bg-muted" />
-                    </Option>
-                ))}
-            </div>
-
-            <div className="flex flex-col gap-5">
-                <h3 className="text-lg font-semibold">{t('options.tile.title')}</h3>
-                {frames.map((frame) => (
-                    <Option key={frame} label={t(`options.tile.${frame}`)}>
-                        <div className="grid grid-cols-2 gap-3">
-                            {games.slice(1, 3).map((game) => (
-                                <GameTile
-                                    key={game.slug}
-                                    href={`/games/${game.slug}`}
-                                    title={game.title}
-                                    meta={game.meta}
-                                    thumbnail={`/showcase/${game.slug}.jpg`}
-                                    frame={frame}
-                                />
-                            ))}
-                        </div>
-                    </Option>
-                ))}
-            </div>
-
-            <div className="flex flex-col gap-5">
-                <h3 className="text-lg font-semibold">{t('options.heading.title')}</h3>
-                {markers.map((marker) => (
-                    <Option key={marker} label={t(`options.heading.${marker}`)}>
-                        <SectionHeading
-                            marker={marker}
-                            eyebrow={t('samples.eyebrow')}
-                            aside={t('samples.count')}
-                        >
-                            {t('samples.heading')}
-                        </SectionHeading>
-                    </Option>
-                ))}
-            </div>
-
-            <div className="flex flex-col gap-5">
-                <h3 className="text-lg font-semibold">{t('options.tag.title')}</h3>
-                {shapes.map((shape) => (
-                    <Option key={shape} label={t(`options.tag.${shape}`)}>
-                        <div className="flex flex-wrap gap-2">
-                            <Tag shape={shape} tone="yellow">
-                                {tag('featured')}
-                            </Tag>
-                            <Tag shape={shape} tone="red">
-                                {tag('inDevelopment')}
-                            </Tag>
-                            <Tag shape={shape}>{t('samples.multiplayer')}</Tag>
-                        </div>
-                    </Option>
-                ))}
-            </div>
-        </section>
-    );
-}
-
 function Catalog({ theme }: { theme: Theme }) {
     const t = useTranslations('Showcase');
     const tag = useTranslations('Tag');
     const [featured, ...rest] = games;
+    // every tone over a different thumbnail, to check the rim keeps tags readable on any picture
+    const sampleTags = [
+        <Tag key="plain">{t('samples.multiplayer')}</Tag>,
+        <Tag key="red" tone="red">
+            {tag('inDevelopment')}
+        </Tag>,
+        <Tag key="yellow" tone="yellow">
+            {tag('featured')}
+        </Tag>,
+        <Tag key="card">{t('samples.cardGame')}</Tag>,
+    ];
 
     return (
         <Panel theme={theme}>
@@ -243,13 +147,14 @@ function Catalog({ theme }: { theme: Theme }) {
                         }
                     />
                 </div>
-                {rest.map((game) => (
+                {rest.map((game, index) => (
                     <GameTile
                         key={game.slug}
                         href={`/games/${game.slug}`}
                         title={game.title}
                         meta={game.meta}
                         thumbnail={`/showcase/${game.slug}.jpg`}
+                        tags={sampleTags[index]}
                     />
                 ))}
             </div>
@@ -265,7 +170,6 @@ function Content() {
                 <h1 className="font-heading text-5xl font-bold tracking-tight">{t('title')}</h1>
                 <p className="mt-3 text-lg text-muted-foreground">{t('intro')}</p>
             </div>
-            <Decisions />
             <div className="flex flex-col gap-6">
                 {themes.map((theme) => (
                     <Catalog key={theme} theme={theme} />

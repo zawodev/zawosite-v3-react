@@ -1,15 +1,15 @@
 import { Link } from '@/i18n/navigation';
 import type { Theme } from '@/lib/theme';
 import { LanguageSwitcher } from '../language-switcher';
-import { Stripe, type StripeVariant } from '../stripe';
+import { Stripe } from '../stripe';
 import { ThemeSwitcher } from '../theme-switcher';
 import { Wordmark } from '../wordmark';
 import { NavLinks } from './nav-links';
 
-export function Header({ theme, stripe }: { theme?: Theme; stripe?: StripeVariant }) {
+export function Header({ theme }: { theme?: Theme }) {
     return (
         <header className="sticky top-0 z-40 border-b border-border bg-background">
-            <Stripe variant={stripe} />
+            <Stripe />
             {/* below sm the nav drops to its own row, so the logo and both switchers keep one line */}
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-6 pt-3 sm:h-16 sm:flex-nowrap sm:pt-0">
                 <Link href="/" className="order-1 text-xl">
