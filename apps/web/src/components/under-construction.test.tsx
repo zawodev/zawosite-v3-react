@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it } from 'vitest';
 import pl from '../../messages/pl.json';
-import { UnderConstruction } from './under-construction.tsx';
+import { UnderConstruction } from './under-construction';
 
 afterEach(cleanup);
 

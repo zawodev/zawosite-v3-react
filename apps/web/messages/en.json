@@ -2,5 +2,97 @@
     "HomePage": {
         "title": "zawosite",
         "description": "The Hub is being rebuilt. Games are coming soon."
+    },
+    "ThemeSwitcher": {
+        "label": "Theme",
+        "light": "Light theme",
+        "dark": "Dark theme"
+    },
+    "LanguageSwitcher": {
+        "label": "Language",
+        "en": "English",
+        "pl": "Polski"
+    },
+    "ErrorPage": {
+        "title": "Something went wrong",
+        "description": "This page could not be shown. Try again, or head back to Home.",
+        "retry": "Try again",
+        "home": "Back to Home"
+    },
+    "NotFoundPage": {
+        "title": "Page not found",
+        "description": "Nothing lives at this address. It may have moved, or it never existed.",
+        "home": "Back to Home"
+    },
+    "Nav": {
+        "label": "Main",
+        "home": "Home",
+        "games": "Games"
+    },
+    "Footer": {
+        "github": "Source on GitHub"
+    },
+    "Tag": {
+        "featured": "Featured",
+        "inDevelopment": "In Development"
+    },
+    "Showcase": {
+        "title": "Showcase",
+        "intro": "Every shared component of the Hub, in both themes. This page is not linked from anywhere.",
+        "light": "Light theme",
+        "dark": "Dark theme",
+        "decisions": {
+            "title": "To decide",
+            "intro": "The open points from the visual direction. Each option is shown in both themes; pick one per row."
+        },
+        "options": {
+            "stripe": {
+                "title": "Top stripe",
+                "scarf": "A · scarf, 5 px (the prototype)",
+                "scarfBold": "B · thicker scarf with orange, moving slowly",
+                "bands": "C · two flat bands, yellow over red"
+            },
+            "tile": {
+                "title": "Game tile corners",
+                "plain": "A · square; on hover a yellow-red bar grows along the bottom",
+                "sticker": "B · square with a frame; on hover it lifts with a yellow shadow",
+                "rounded": "C · rounded like Ember; on hover the frame lights up"
+            },
+            "heading": {
+                "title": "Section heading marker",
+                "triangle": "A · red triangle (the prototype)",
+                "eyebrow": "B · small label above, like Ember",
+                "bar": "C · yellow-red bar"
+            },
+            "tag": {
+                "title": "Tag shape",
+                "swallowtail": "A · pennant with a notch (the prototype)",
+                "flag": "B · pointed flag, capitals",
+                "chip": "C · pill with a dot, like Ember"
+            }
+        },
+        "sections": {
+            "palette": "Palette",
+            "typography": "Typography",
+            "buttons": "Buttons",
+            "tags": "Tags",
+            "headings": "Section headings",
+            "tiles": "Game tiles",
+            "switchers": "Switchers"
+        },
+        "samples": {
+            "heading": "All Games",
+            "eyebrow": "Catalog",
+            "count": "5 Games",
+            "play": "Play",
+            "gamePage": "Game page",
+            "retry": "Try again",
+            "disabled": "Disabled",
+            "display": "Fifty champions, one small town",
+            "body": "Pick a champion, gear up at the town shop and fight your way through the arena with Friends.",
+            "mono": "build 0.14.2 · 28 Nov 2026",
+            "multiplayer": "Multiplayer",
+            "cardGame": "Card game"
+        }
     }
 }

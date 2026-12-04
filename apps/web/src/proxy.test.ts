@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import proxy from './proxy.ts';
+import proxy from './proxy';
 
 function visit(path: string, headers: Record<string, string> = {}) {
     return proxy(new NextRequest(new URL(path, 'http://localhost'), { headers }));

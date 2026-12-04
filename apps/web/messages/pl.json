@@ -2,5 +2,97 @@
     "HomePage": {
         "title": "zawosite",
         "description": "Hub jest w przebudowie. Gry już wkrótce."
+    },
+    "ThemeSwitcher": {
+        "label": "Motyw",
+        "light": "Jasny motyw",
+        "dark": "Ciemny motyw"
+    },
+    "LanguageSwitcher": {
+        "label": "Język",
+        "en": "English",
+        "pl": "Polski"
+    },
+    "ErrorPage": {
+        "title": "Coś poszło nie tak",
+        "description": "Nie udało się wyświetlić tej strony. Spróbuj ponownie albo wróć na stronę główną.",
+        "retry": "Spróbuj ponownie",
+        "home": "Wróć na stronę główną"
+    },
+    "NotFoundPage": {
+        "title": "Nie ma takiej strony",
+        "description": "Pod tym adresem nic nie ma. Strona mogła się przenieść albo nigdy nie istniała.",
+        "home": "Wróć na stronę główną"
+    },
+    "Nav": {
+        "label": "Główna",
+        "home": "Strona główna",
+        "games": "Gry"
+    },
+    "Footer": {
+        "github": "Kod na GitHubie"
+    },
+    "Tag": {
+        "featured": "Polecana",
+        "inDevelopment": "W rozwoju"
+    },
+    "Showcase": {
+        "title": "Showcase",
+        "intro": "Wszystkie wspólne komponenty Huba w obu motywach. Ta strona nie jest nigdzie podlinkowana.",
+        "light": "Jasny motyw",
+        "dark": "Ciemny motyw",
+        "decisions": {
+            "title": "Do wyboru",
+            "intro": "Otwarte punkty z kierunku wizualnego. Każdy wariant jest pokazany w obu motywach; wybierz po jednym z każdego wiersza."
+        },
+        "options": {
+            "stripe": {
+                "title": "Pasek na górze",
+                "scarf": "A · szalik, 5 px (prototyp)",
+                "scarfBold": "B · grubszy szalik z pomarańczem, wolno się przesuwa",
+                "bands": "C · dwa płaskie pasy, żółty nad czerwonym"
+            },
+            "tile": {
+                "title": "Rogi kafla Gry",
+                "plain": "A · kwadratowy; po najechaniu u dołu rośnie żółto-czerwony pasek",
+                "sticker": "B · kwadratowy z ramką; po najechaniu unosi się z żółtym cieniem",
+                "rounded": "C · zaokrąglony jak w Emberze; po najechaniu podświetla się ramka"
+            },
+            "heading": {
+                "title": "Znacznik nagłówka sekcji",
+                "triangle": "A · czerwony trójkąt (prototyp)",
+                "eyebrow": "B · mały podpis nad nagłówkiem, jak w Emberze",
+                "bar": "C · żółto-czerwona belka"
+            },
+            "tag": {
+                "title": "Kształt Tagu",
+                "swallowtail": "A · proporczyk z wcięciem (prototyp)",
+                "flag": "B · szpiczasta flaga, wersaliki",
+                "chip": "C · pigułka z kropką, jak w Emberze"
+            }
+        },
+        "sections": {
+            "palette": "Paleta",
+            "typography": "Typografia",
+            "buttons": "Przyciski",
+            "tags": "Tagi",
+            "headings": "Nagłówki sekcji",
+            "tiles": "Kafle Gier",
+            "switchers": "Przełączniki"
+        },
+        "samples": {
+            "heading": "Wszystkie Gry",
+            "eyebrow": "Katalog",
+            "count": "5 Gier",
+            "play": "Graj",
+            "gamePage": "Strona Gry",
+            "retry": "Spróbuj ponownie",
+            "disabled": "Wyłączony",
+            "display": "Pięćdziesięciu czempionów, jedno małe miasteczko",
+            "body": "Wybierz czempiona, wyposaż się w miejskim sklepie i przebij się przez arenę ze znajomymi.",
+            "mono": "build 0.14.2 · 28 lis 2026",
+            "multiplayer": "Wieloosobowa",
+            "cardGame": "Karcianka"
+        }
     }
 }
