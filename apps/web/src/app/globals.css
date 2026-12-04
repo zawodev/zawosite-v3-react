@@ -1,0 +1,210 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/*
+ * themes: every colour token is light-dark(), so the page follows prefers-color-scheme until
+ * data-theme pins a choice; any element can pin one, which is how the showcase shows both at once
+ */
+:root {
+    color-scheme: light dark;
+}
+[data-theme='light'] {
+    color-scheme: light;
+}
+[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+/* dark: utilities match the token switch above, for the rare case a token is not enough */
+@custom-variant dark {
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+            @slot;
+        }
+    }
+}
+
+/*
+ * the Ember palette, leaned towards Jagiellonia's yellow and red; Tailwind compiles light-dark() into
+ * variables that resolve where a token is declared, so every element that pins a theme redeclares them
+ */
+:root,
+[data-theme] {
+    --background: light-dark(oklch(0.98 0.008 80), oklch(0.16 0.01 50));
+    --foreground: light-dark(oklch(0.21 0.02 45), oklch(0.96 0.012 80));
+    --card: light-dark(oklch(0.995 0.004 80), oklch(0.19 0.012 50));
+    --popover: light-dark(oklch(0.995 0.004 80), oklch(0.21 0.013 50));
+    --primary: light-dark(oklch(0.55 0.2 32), oklch(0.81 0.16 72));
+    --primary-foreground: light-dark(oklch(0.99 0.01 80), oklch(0.2 0.04 50));
+    --secondary: light-dark(oklch(0.945 0.014 75), oklch(0.245 0.013 50));
+    --muted: light-dark(oklch(0.945 0.014 75), oklch(0.235 0.013 50));
+    --muted-foreground: light-dark(oklch(0.49 0.025 55), oklch(0.71 0.02 65));
+    --accent: light-dark(oklch(0.935 0.04 80), oklch(0.27 0.035 55));
+    --accent-foreground: light-dark(oklch(0.4 0.12 35), oklch(0.92 0.07 75));
+    --destructive: light-dark(oklch(0.55 0.21 27), oklch(0.66 0.19 27));
+    --border: light-dark(oklch(0.21 0.02 45 / 15%), oklch(0.96 0.012 80 / 12%));
+    --input: light-dark(oklch(0.21 0.02 45 / 22%), oklch(0.96 0.012 80 / 18%));
+    --ring: light-dark(oklch(0.6 0.19 35), oklch(0.78 0.15 65));
+    /* text accent that stays readable on the background in both themes */
+    --mark: light-dark(oklch(0.53 0.2 30), oklch(0.84 0.15 80));
+    /* club colours: identical in both themes, so stripes and tags read as the same club */
+    --club-yellow: oklch(0.86 0.165 88);
+    --club-orange: oklch(0.72 0.18 52);
+    --club-red: oklch(0.56 0.21 27);
+    --on-club: oklch(0.2 0.03 50);
+    /* square by default; pills say rounded-full where they mean it */
+    --radius: 0rem;
+}
+
+@theme inline {
+    --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+    --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-mark: var(--mark);
+    --color-club-yellow: var(--club-yellow);
+    --color-club-orange: var(--club-orange);
+    --color-club-red: var(--club-red);
+    --color-on-club: var(--on-club);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        @apply font-sans antialiased;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+    a,
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+/* 36px along the -45deg gradient is 36 * sqrt(2) across, so a step of this length lands on the same pattern */
+.stripe {
+    --stripe-period: calc(36px * sqrt(2));
+    position: relative;
+    height: 10px;
+    overflow: hidden;
+}
+/*
+ * the pattern is painted once on a layer one period wider than the bar and slid by exactly that period;
+ * moving background-position instead exposes the seam where the background image repeats
+ */
+.stripe::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 calc(-1 * var(--stripe-period));
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--club-yellow) 0 14px,
+        var(--club-orange) 14px 18px,
+        var(--club-red) 18px 32px,
+        var(--club-orange) 32px 36px
+    );
+    animation: stripe-march 2.4s linear infinite;
+}
+@keyframes stripe-march {
+    to {
+        transform: translateX(var(--stripe-period));
+    }
+}
+
+.tile .tile-accent {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 4px;
+    transform: scaleX(0);
+    transform-origin: left;
+    background: linear-gradient(to right, var(--club-yellow), var(--club-red));
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tile:hover .tile-accent,
+.tile:focus-visible .tile-accent {
+    transform: scaleX(1);
+}
+.tile .tile-media img {
+    transition:
+        transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+        filter 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* the blur makes the title easier to read; the zoom pushes its faded rim outside the clipped frame */
+.tile:hover .tile-media img,
+.tile:focus-visible .tile-media img {
+    transform: scale(1.05);
+    filter: blur(2px);
+}
+/* thumbnails can be any colour, so tags laid on them get a dark rim that follows the flag shape */
+.tile-tags {
+    filter: drop-shadow(0 0 1px oklch(0 0 0 / 70%)) drop-shadow(0 1px 3px oklch(0 0 0 / 35%));
+}
+
+/* a short scarf, the same club colours as the stripe */
+.section-heading::before {
+    content: '';
+    display: inline-block;
+    width: 0.3em;
+    height: 0.9em;
+    margin-right: 0.5em;
+    background: linear-gradient(to bottom, var(--club-yellow) 0 50%, var(--club-red) 50% 100%);
+    vertical-align: -0.05em;
+}
+
+.tag {
+    padding: 3px 16px 3px 9px;
+    letter-spacing: 0.04em;
+    /* capitals at 10px swallow a normal space */
+    word-spacing: 0.25em;
+    text-transform: uppercase;
+    font-size: 10px;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stripe::before {
+        animation: none;
+    }
+    .tile .tile-accent,
+    .tile .tile-media img {
+        transition: none;
+    }
+    /* without the zoom the blur's faded rim would show, so the thumbnail stays as it is */
+    .tile:hover .tile-media img,
+    .tile:focus-visible .tile-media img {
+        transform: none;
+        filter: none;
+    }
+}

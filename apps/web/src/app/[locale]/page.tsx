@@ -1,8 +1,8 @@
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { UnderConstruction } from '../../components/under-construction.tsx';
-import { routing } from '../../i18n/routing.ts';
+import { UnderConstruction } from '../../components/under-construction';
+import { routing } from '../../i18n/routing';
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     const { locale } = await params;

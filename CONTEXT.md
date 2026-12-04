@@ -39,7 +39,7 @@ Making a Game Build the one the Hub serves for its Game, which replaces the prev
 _Avoid_: upload, deploy, release
 
 **Tag**:
-A label from a shared list describing what kind of Game it is, such as card game, MMO or RPG; a Game has any number of Tags.
+A label from a shared list that the owner attaches to a Game; it can say anything about the Game, such as card game, MMO or RPG, and a Game has any number of Tags. On a Game tile, Featured Game and In Development are drawn in the same shape, but they come from the Game itself, not from its Tags.
 _Avoid_: genre, category
 
 **Control**:

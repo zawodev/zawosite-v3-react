@@ -1,5 +1,5 @@
 import type en from '../../messages/en.json';
-import type { routing } from './routing.ts';
+import type { routing } from './routing';
 
 // English is the source catalog, so message keys are typed from it
 declare module 'next-intl' {

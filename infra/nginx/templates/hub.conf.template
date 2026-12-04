@@ -1,6 +1,6 @@
 # hosts come from PUBLIC_DOMAIN, filled in by the nginx image's envsubst at start
 
-# requests for any other host are dropped
+# only the Hub's own hosts are served, so a stray or spoofed Host header gets nothing back
 server {
     listen 80 default_server;
     server_name _;
@@ -22,7 +22,12 @@ server {
     # edge does the compressing, so upstreams answer uncompressed
     proxy_set_header Accept-Encoding "";
 
-    location /api {
+    location /api/ {
+        set $api http://api:4000;
+        proxy_pass $api;
+    }
+
+    location = /api {
         set $api http://api:4000;
         proxy_pass $api;
     }
