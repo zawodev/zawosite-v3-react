@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-// the shared frame of the 404 and error pages
 export function StatusScreen({
     code,
     title,

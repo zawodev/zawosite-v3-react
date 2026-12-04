@@ -52,15 +52,15 @@
         },
         "samples": {
             "heading": "All Games",
-            "count": "5 Games",
+            "count": "{count, plural, one {# Game} other {# Games}}",
             "play": "Play",
             "gamePage": "Game page",
             "retry": "Try again",
             "disabled": "Disabled",
             "display": "Fifty champions, one small town",
             "body": "Pick a champion, gear up at the town shop and fight your way through the arena with Friends.",
-            "mono": "build 0.14.2 · 28 Nov 2026",
-            "multiplayer": "Multiplayer",
+            "mono": "build 0.14.2 · Godot 4.5",
+            "rpg": "RPG",
             "cardGame": "Card game"
         }
     }

@@ -113,9 +113,9 @@
     }
 }
 
-/* the club scarf along the top of every page */
+/* 36px along the -45deg gradient is 36 * sqrt(2) across, so a step of this length lands on the same pattern */
 .stripe {
-    --stripe-period: 50.9117px;
+    --stripe-period: calc(36px * sqrt(2));
     position: relative;
     height: 10px;
     overflow: hidden;
@@ -137,14 +137,12 @@
     );
     animation: stripe-march 2.4s linear infinite;
 }
-/* 36px along the -45deg gradient is 36 * sqrt(2) across, so one step lands on the same pattern */
 @keyframes stripe-march {
     to {
         transform: translateX(var(--stripe-period));
     }
 }
 
-/* game tile: a club bar grows along the bottom edge, the thumbnail zooms and softens under the title */
 .tile .tile-accent {
     position: absolute;
     inset: auto 0 0 0;
@@ -163,7 +161,7 @@
         transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
         filter 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* the zoom also pushes the blur's faded rim outside the clipped frame */
+/* the blur makes the title easier to read; the zoom pushes its faded rim outside the clipped frame */
 .tile:hover .tile-media img,
 .tile:focus-visible .tile-media img {
     transform: scale(1.05);
@@ -174,8 +172,8 @@
     filter: drop-shadow(0 0 1px oklch(0 0 0 / 70%)) drop-shadow(0 1px 3px oklch(0 0 0 / 35%));
 }
 
-/* section heading marker: a short scarf in club colours */
-.heading-bar::before {
+/* a short scarf, the same club colours as the stripe */
+.section-heading::before {
     content: '';
     display: inline-block;
     width: 0.3em;
@@ -185,8 +183,7 @@
     vertical-align: -0.05em;
 }
 
-/* tag: a pennant flag in capitals */
-.tag-flag {
+.tag {
     padding: 3px 16px 3px 9px;
     letter-spacing: 0.04em;
     /* capitals at 10px swallow a normal space */
@@ -204,8 +201,10 @@
     .tile .tile-media img {
         transition: none;
     }
+    /* without the zoom the blur's faded rim would show, so the thumbnail stays as it is */
     .tile:hover .tile-media img,
     .tile:focus-visible .tile-media img {
         transform: none;
+        filter: none;
     }
 }

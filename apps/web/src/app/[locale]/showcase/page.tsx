@@ -45,21 +45,21 @@ function Panel({ theme, children }: { theme: Theme; children: ReactNode }) {
             data-theme={theme}
             className="flex flex-col gap-4 border border-border bg-background p-6 text-foreground"
         >
-            <p className="font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+            <h2 className="font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                 {t(theme)}
-            </p>
+            </h2>
             {children}
         </div>
     );
 }
 
-function Catalog({ theme }: { theme: Theme }) {
+function ThemePanel({ theme }: { theme: Theme }) {
     const t = useTranslations('Showcase');
     const tag = useTranslations('Tag');
     const [featured, ...rest] = games;
     // every tone over a different thumbnail, to check the rim keeps tags readable on any picture
     const sampleTags = [
-        <Tag key="plain">{t('samples.multiplayer')}</Tag>,
+        <Tag key="plain">{t('samples.rpg')}</Tag>,
         <Tag key="red" tone="red">
             {tag('inDevelopment')}
         </Tag>,
@@ -111,7 +111,7 @@ function Catalog({ theme }: { theme: Theme }) {
             <div className="flex flex-wrap gap-2">
                 <Tag tone="yellow">{tag('featured')}</Tag>
                 <Tag tone="red">{tag('inDevelopment')}</Tag>
-                <Tag>{t('samples.multiplayer')}</Tag>
+                <Tag>{t('samples.rpg')}</Tag>
                 <Tag>{t('samples.cardGame')}</Tag>
             </div>
 
@@ -126,7 +126,9 @@ function Catalog({ theme }: { theme: Theme }) {
             <h3 className="mt-4 text-sm font-semibold text-muted-foreground">
                 {t('sections.headings')}
             </h3>
-            <SectionHeading aside={t('samples.count')}>{t('samples.heading')}</SectionHeading>
+            <SectionHeading as="h3" aside={t('samples.count', { count: games.length })}>
+                {t('samples.heading')}
+            </SectionHeading>
 
             <h3 className="mt-4 text-sm font-semibold text-muted-foreground">
                 {t('sections.tiles')}
@@ -172,7 +174,7 @@ function Content() {
             </div>
             <div className="flex flex-col gap-6">
                 {themes.map((theme) => (
-                    <Catalog key={theme} theme={theme} />
+                    <ThemePanel key={theme} theme={theme} />
                 ))}
             </div>
         </div>

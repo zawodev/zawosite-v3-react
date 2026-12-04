@@ -2,7 +2,6 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 
-// one Game in a grid: its thumbnail with the title laid over the bottom edge
 export function GameTile({
     href,
     title,

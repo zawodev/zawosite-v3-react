@@ -21,7 +21,7 @@ export function Tag({
     return (
         <span
             className={cn(
-                'tag-flag inline-flex items-center leading-5 font-semibold',
+                'tag inline-flex items-center leading-5 font-semibold',
                 tones[tone],
                 className,
             )}

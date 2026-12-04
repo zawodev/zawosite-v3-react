@@ -52,15 +52,15 @@
         },
         "samples": {
             "heading": "Wszystkie Gry",
-            "count": "5 Gier",
+            "count": "{count, plural, one {# Gra} few {# Gry} many {# Gier} other {# Gry}}",
             "play": "Graj",
             "gamePage": "Strona Gry",
             "retry": "Spróbuj ponownie",
             "disabled": "Wyłączony",
             "display": "Pięćdziesięciu czempionów, jedno małe miasteczko",
             "body": "Wybierz czempiona, wyposaż się w miejskim sklepie i przebij się przez arenę ze znajomymi.",
-            "mono": "build 0.14.2 · 28 lis 2026",
-            "multiplayer": "Wieloosobowa",
+            "mono": "build 0.14.2 · Godot 4.5",
+            "rpg": "RPG",
             "cardGame": "Karcianka"
         }
     }

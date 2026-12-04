@@ -11,7 +11,7 @@ export function SectionHeading({
 }) {
     return (
         <div className="flex items-end justify-between gap-4">
-            <Heading className="heading-bar font-heading text-2xl font-bold tracking-tight">
+            <Heading className="section-heading font-heading text-2xl font-bold tracking-tight">
                 {children}
             </Heading>
             {aside && <div className="font-mono text-xs text-muted-foreground">{aside}</div>}
