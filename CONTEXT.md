@@ -50,8 +50,16 @@ _Avoid_: input, keybinding, controls hint
 A language a Game's own interface is shown in; a Game without text has none. Unrelated to the Hub Language the person chose.
 _Avoid_: language tag, locale
 
+**Home**:
+The Hub's landing page. For now it shows the Featured Games; other content can join them later. The full list of Games is the catalog, a separate page.
+_Avoid_: landing page, index, dashboard
+
+**Featured Games**:
+The owner's ordered list of recommended Games shown on Home: the first one the person can see fills the large tile, the next four fill the small tiles, and the most recently published Games fill any tile the list leaves empty.
+_Avoid_: promoted games, top games
+
 **Featured Game**:
-The Game in the catalog's large tile: the first Game on the owner's ordered featured list that the person can see, or else the first Game they can see.
+The Game in Home's large tile: the first of the Featured Games that the person can see.
 _Avoid_: promoted game, highlight
 
 ### People and access
