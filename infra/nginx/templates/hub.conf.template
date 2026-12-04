@@ -37,3 +37,32 @@ server {
         proxy_pass $web;
     }
 }
+
+# Game Builds, from the build directory mounted read-only at /srv/game-builds (ADR-0006, ADR-0007)
+server {
+    listen 80;
+    server_name play.${PUBLIC_DOMAIN};
+
+    root /srv/game-builds;
+    # edge sees plain http behind the tunnel, so an absolute redirect would drop https
+    absolute_redirect off;
+
+    # every Game Build lives under its own build id, so a URL never changes content
+    location ~ "^/[a-z0-9-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/" {
+        # the publisher writes .br and .gz siblings; the plain name keeps its own Content-Type
+        brotli_static on;
+        gzip_static on;
+        # a Via header from a proxy in front would otherwise turn the siblings off
+        gzip_proxied any;
+
+        # no-transform keeps a CDN from re-encoding the body or dropping Content-Length, which Unity's loader reads;
+        # without `always`, a 404 never gets cached forever
+        add_header Cache-Control "public, max-age=31536000, immutable, no-transform";
+        # only the Hub may frame a Game; without a scheme the source follows the page's own, https in production
+        add_header Content-Security-Policy "frame-ancestors ${PUBLIC_DOMAIN}";
+    }
+
+    location / {
+        return 404;
+    }
+}
