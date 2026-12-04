@@ -14,5 +14,23 @@
                 "allow": ["**/*.css"]
             }
         ]
-    }
+    },
+    "overrides": [
+        {
+            "files": ["apps/api/src/modules/**"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": ["../*/**", "!../../**"],
+                                "message": "a module imports only from its own folder, shared/ and db.ts (docs/agents/api-modules.md)"
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
 }

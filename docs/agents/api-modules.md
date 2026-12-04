@@ -18,13 +18,13 @@ apps/api/
 ├── scripts/openapi.ts            writes openapi.json from the route schemas
 └── src/
     ├── app.ts                    builds the Fastify app: compilers, error handlers, swagger, one register per module
-    ├── server.ts                 reads the environment and listens; the only file in src/ that reads process.env
+    ├── server.ts                 reads the environment and listens; no other application file reads process.env
     ├── db.ts                     createPrisma
     ├── openapi.ts                OpenAPI document tweaks shared by every route
     ├── shared/                   code two or more modules need, never module logic
     │   ├── bilingual.ts          the Bilingual schema and helper
     │   └── errors.ts             errorSchema
-    ├── test/                     test infrastructure only: container, per-file database, startTestApp
+    ├── test/                     test infrastructure only: container, per-file database, startTestApp, startOfflineApp
     └── modules/
         └── games/
             ├── games.routes.ts       the Fastify plugin: one handler per route, nothing else
@@ -46,7 +46,7 @@ apps/api/
 
 A handler reads the validated request, calls the repository and either returns the result or sends an error with `reply.code(...).send({ code })`. Handlers hold no queries and no mapping.
 
-**`<module>.schemas.ts`** holds the Zod schemas of what the module sends and receives. Every object schema that a client will name gets `.meta({ id: '<PascalName>' })`, which turns it into a named component in `openapi.json` and a named type in each client. Export the inferred type under the same name (`export type GameSummary = z.infer<typeof GameSummary>`). Field names are camelCase English and follow `CONTEXT.md`. Dates are `z.iso.datetime()` strings, never `Date`.
+**`<module>.schemas.ts`** holds the Zod schemas of what the module sends and receives. Every object schema gets `.meta({ id: '<PascalName>' })`, which turns it into a named component in `openapi.json` and a named type in each client. Error schemas from `errorSchema` are the one exception: their codes differ per route. Export the inferred type under the same name (`export type GameSummary = z.infer<typeof GameSummary>`). Field names are camelCase English and follow `CONTEXT.md`. Dates are `z.iso.datetime()` strings, never `Date`.
 
 Constraints from [ADR-0003](../adr/0003-rest-openapi-from-zod.md), because the Godot client generator cannot express the alternatives:
 
@@ -61,10 +61,10 @@ Constraints from [ADR-0003](../adr/0003-rest-openapi-from-zod.md), because the G
 ## Conventions every module follows
 
 - **Bilingual fields** ([ADR-0013](../adr/0013-bilingual-hub-with-locale-prefix.md)) are two columns, `<field>En String` and `<field>Pl String?`, and one field in the contract, `Bilingual` from `shared/bilingual.ts`: `{ en, pl }` with `pl` nullable. The API never picks a language; the web tier does, with the English fallback.
-- **Errors** have one shape, `{ code }`, where the code is an UPPER_SNAKE_CASE constant that names the noun and what went wrong (`GAME_NOT_FOUND`). A route declares its own codes with `errorSchema('GAME_NOT_FOUND')` in `response`. `app.ts` answers the rest in the same shape: `ROUTE_NOT_FOUND`, `VALIDATION_FAILED`, `BAD_REQUEST` and `INTERNAL_ERROR`. An error never carries a sentence, a stack or a database message; clients translate the code.
+- **Errors** have one shape, `{ code }`, where the code is an UPPER_SNAKE_CASE constant that names the noun and what went wrong (`GAME_NOT_FOUND`). A route declares its own codes with `errorSchema('GAME_NOT_FOUND')` in `response`. `app.ts` answers the rest in the same shape, for every route, so routes do not list them: `ROUTE_NOT_FOUND` (404), `VALIDATION_FAILED` (400), `BAD_REQUEST` (any other 4xx Fastify raises) and `INTERNAL_ERROR` (500). An error never carries a sentence, a stack or a database message; clients translate the code.
 - **Lists** have a stable order: the order the domain asks for, then the key as a tiebreak.
 - **Registration**: `app.ts` registers each module with `{ prefix: '/api', prisma }`, after the error handlers.
-- **Imports**: a module imports from `shared/`, `db.ts` and its own folder. It never imports another module's repository or routes; when two modules need the same logic, it moves to `shared/`. Relative imports carry the `.ts` extension.
+- **Imports**: a module imports from its own folder, `shared/`, `db.ts` and the generated Prisma client in `generated/prisma/` (for `Prisma` types and enums). It never imports from another module; when two modules need the same logic, it moves to `shared/`. A lint rule in `.oxlintrc.json` rejects imports between module folders. Relative imports carry the `.ts` extension.
 - **Migrations** are created with `pnpm db:migrate` and follow expand/contract ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)): a migration never drops or renames anything the previous release still reads.
 
 ## Tests
@@ -72,19 +72,19 @@ Constraints from [ADR-0003](../adr/0003-rest-openapi-from-zod.md), because the G
 One `<module>.test.ts` per module, next to the code. It tests behaviour through HTTP only:
 
 ```ts
-let test: TestApp;
+let hub: TestApp;
 
 beforeAll(async () => {
-    test = await startTestApp();
-    await publishGame(test.prisma, { slug: 'older' /* ... */ });
+    hub = await startTestApp();
+    await publishGame(hub.prisma, { slug: 'older' /* ... */ });
 });
 
 afterAll(async () => {
-    await test?.close();
+    await hub?.close();
 });
 
 it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
-    const response = await test.app.inject({ method: 'GET', url: '/api/games/nope' });
+    const response = await hub.app.inject({ method: 'GET', url: '/api/games/nope' });
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
@@ -92,9 +92,10 @@ it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
 ```
 
 - `startTestApp()` from `src/test/app.ts` gives each test file its own PostgreSQL database, cloned from one migrated Testcontainers database per run, so files run in parallel without seeing each other's rows.
-- `test.prisma` is for arranging data through fixtures. Assertions go through `test.app.inject`, never through the database.
+- `hub.prisma` is for arranging data through fixtures. Assertions go through `hub.app.inject`, never through the database.
+- `startOfflineApp()` from `src/test/offline-app.ts` builds the app over a database that never answers, for tests that need no rows (the OpenAPI document, app-level errors, a database outage).
 - Describe blocks are named after the route (`GET /api/games/:slug`); test names state the behaviour in domain words.
-- Every route has a test for its success response and for each error code it declares.
+- Every route has a test for its success response and for each error code it declares. The app-level codes are tested once, in `src/errors.test.ts`.
 - Expected values are literals written in the test, never recomputed from the fixture.
 
 ## The contract and the clients
