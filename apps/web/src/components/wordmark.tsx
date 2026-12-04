@@ -2,7 +2,7 @@ import { cn } from 'cn';
 
 export function Wordmark({ className }: { className?: string }) {
     return (
-        <span className={cn('font-heading font-bold tracking-tight', className)}>
+        <span className={cn('font-heading font-bold tracking-tight whitespace-nowrap', className)}>
             zawosite
             <span
                 aria-hidden

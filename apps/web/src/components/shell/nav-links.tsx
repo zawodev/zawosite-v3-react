@@ -9,12 +9,12 @@ const links = [
     { href: '/games', key: 'games' },
 ] as const;
 
-export function NavLinks() {
+export function NavLinks({ className }: { className?: string }) {
     const t = useTranslations('Nav');
     const pathname = usePathname();
 
     return (
-        <nav aria-label={t('label')}>
+        <nav aria-label={t('label')} className={className}>
             <ul className="flex items-center gap-1">
                 {links.map(({ href, key }) => {
                     const current = href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -24,7 +24,7 @@ export function NavLinks() {
                                 href={href}
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
-                                    'relative px-3 py-2 text-sm font-medium transition-colors hover:text-foreground',
+                                    'relative inline-block px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground',
                                     current ? 'text-foreground' : 'text-muted-foreground',
                                 )}
                             >
