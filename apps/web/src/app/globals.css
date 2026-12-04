@@ -167,6 +167,23 @@
     transform: scale(1.05);
     filter: blur(2px);
 }
+/* a quiet diagonal of the club colours on the muted surface, readable under the tile's dark gradient */
+.tile-placeholder {
+    background:
+        linear-gradient(
+            135deg,
+            transparent 0 38%,
+            oklch(from var(--club-yellow) l c h / 35%) 38% 46%,
+            oklch(from var(--club-red) l c h / 35%) 46% 54%,
+            transparent 54%
+        ),
+        var(--muted);
+}
+.tile:hover .tile-placeholder,
+.tile:focus-visible .tile-placeholder {
+    filter: saturate(1.4);
+}
+
 /* thumbnails can be any colour, so tags laid on them get a dark rim that follows the flag shape */
 .tile-tags {
     filter: drop-shadow(0 0 1px oklch(0 0 0 / 70%)) drop-shadow(0 1px 3px oklch(0 0 0 / 35%));

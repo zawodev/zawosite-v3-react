@@ -32,6 +32,11 @@
     "Footer": {
         "github": "Source on GitHub"
     },
+    "GamesPage": {
+        "title": "Games",
+        "count": "{count, plural, one {# Game} other {# Games}}",
+        "empty": "No Games yet. The first ones are on their way."
+    },
     "Tag": {
         "featured": "Featured",
         "inDevelopment": "In Development"

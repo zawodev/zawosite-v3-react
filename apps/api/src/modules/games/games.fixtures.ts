@@ -1,0 +1,73 @@
+import type { PrismaClient } from '../../db.ts';
+import type { Engine } from '../../generated/prisma/enums.ts';
+import type { Control } from './controls.ts';
+
+export interface GameFixture {
+    slug: string;
+    titleEn?: string;
+    titlePl?: string;
+    descriptionEn?: string;
+    descriptionPl?: string;
+    inDevelopment?: boolean;
+    aspectRatio?: { width: number; height: number };
+    thumbnail?: string;
+    featuredPosition?: number;
+    controls?: Control[];
+    languages?: string[];
+    tags?: { en: string; pl?: string }[];
+    // oldest first; the last one becomes current, as Publishing does
+    builds?: {
+        version: string;
+        publishedAt: string;
+        engine?: Engine;
+        engineVersion?: string;
+    }[];
+}
+
+// writes a Game the way Publishing does; used by tests and the dev seed
+export async function publishGame(prisma: PrismaClient, fixture: GameFixture) {
+    const builds = fixture.builds ?? [{ version: '1.0.0', publishedAt: '2026-01-01T00:00:00Z' }];
+
+    await prisma.game.create({
+        data: {
+            slug: fixture.slug,
+            titleEn: fixture.titleEn ?? fixture.slug,
+            titlePl: fixture.titlePl,
+            descriptionEn: fixture.descriptionEn ?? `About ${fixture.slug}.`,
+            descriptionPl: fixture.descriptionPl,
+            inDevelopment: fixture.inDevelopment,
+            aspectWidth: fixture.aspectRatio?.width,
+            aspectHeight: fixture.aspectRatio?.height,
+            thumbnail: fixture.thumbnail,
+            featuredPosition: fixture.featuredPosition,
+            controls: fixture.controls ?? [],
+            languages: fixture.languages ?? [],
+            tags: {
+                connectOrCreate: (fixture.tags ?? []).map((tag) => ({
+                    where: { nameEn: tag.en },
+                    create: { nameEn: tag.en, namePl: tag.pl },
+                })),
+            },
+            builds: {
+                create: builds.map((build) => ({
+                    version: build.version,
+                    publishedAt: new Date(build.publishedAt),
+                    engine: build.engine ?? 'godot',
+                    engineVersion: build.engineVersion,
+                })),
+            },
+        },
+    });
+
+    const current = builds.at(-1)!;
+    await prisma.game.update({
+        where: { slug: fixture.slug },
+        data: {
+            currentBuild: {
+                connect: {
+                    gameSlug_version: { gameSlug: fixture.slug, version: current.version },
+                },
+            },
+        },
+    });
+}

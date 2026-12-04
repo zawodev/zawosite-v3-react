@@ -9,13 +9,17 @@ export function GameTile({
     meta,
     tags,
     size = 'small',
+    headingLevel: Heading = 'h3',
 }: {
     href: string;
     title: string;
-    thumbnail: string;
+    // null until the owner adds one in the publisher; the tile draws a placeholder instead
+    thumbnail: string | null;
     meta?: string;
     tags?: ReactNode;
     size?: 'small' | 'large';
+    // the title's heading level follows the page the tile sits on
+    headingLevel?: 'h2' | 'h3';
 }) {
     return (
         <Link
@@ -27,14 +31,27 @@ export function GameTile({
              * spanning two rows of small ones, by cropping the thumbnail a little
              */}
             <div className="tile-media relative aspect-video grow overflow-hidden">
-                {/* thumbnails are already cropped to 16:9 when a Game is published */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumbnail} alt="" className="absolute inset-0 size-full object-cover" />
+                {thumbnail ? (
+                    <>
+                        {/* thumbnails are already cropped to 16:9 when a Game is published */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={thumbnail}
+                            alt=""
+                            className="absolute inset-0 size-full object-cover"
+                        />
+                    </>
+                ) : (
+                    <Placeholder title={title} />
+                )}
                 <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-transparent" />
             </div>
             {/* a thumbnail is a picture, not a page surface, so tags on it keep the light palette in both themes */}
             {tags && (
-                <div data-theme="light" className="tile-tags absolute top-3 left-3 flex gap-1.5">
+                <div
+                    data-theme="light"
+                    className="tile-tags absolute inset-x-3 top-3 flex flex-wrap gap-1.5"
+                >
                     {tags}
                 </div>
             )}
@@ -44,17 +61,28 @@ export function GameTile({
                     size === 'large' ? 'p-6' : 'p-4',
                 )}
             >
-                <h3
+                <Heading
                     className={cn(
                         'font-heading font-bold tracking-tight',
                         size === 'large' ? 'text-3xl md:text-4xl' : 'text-base',
                     )}
                 >
                     {title}
-                </h3>
+                </Heading>
                 {meta && <p className="mt-1 font-mono text-[11px] text-white/75">{meta}</p>}
             </div>
             <span aria-hidden className="tile-accent" />
         </Link>
+    );
+}
+
+// the title's initial over the club stripe, so Games without a thumbnail still tell apart at a glance
+function Placeholder({ title }: { title: string }) {
+    return (
+        <div aria-hidden className="tile-placeholder absolute inset-0 overflow-hidden">
+            <span className="absolute -right-[0.06em] -bottom-[0.22em] font-heading text-[11rem] leading-none font-bold tracking-tighter text-foreground/10 select-none">
+                {Array.from(title)[0]}
+            </span>
+        </div>
     );
 }

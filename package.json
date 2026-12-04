@@ -1,6 +1,6 @@
 {
     "name": "zawosite",
-    "version": "3.0.0-dev.3",
+    "version": "3.0.0-dev.4",
     "private": true,
     "type": "module",
     "scripts": {
@@ -11,7 +11,8 @@
         "lint": "oxlint --deny-warnings",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "db:migrate": "docker compose -f docker-compose.dev.yml exec api pnpm --filter api db:migrate"
+        "db:migrate": "docker compose -f docker-compose.dev.yml exec api pnpm --filter api db:migrate",
+        "api:client": "pnpm --filter api openapi && pnpm --filter web api:client && prettier --write --log-level warn apps/api/openapi.json apps/web/src/api/generated.ts"
     },
     "devDependencies": {
         "oxlint": "1.96.0",

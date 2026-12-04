@@ -27,6 +27,7 @@ Every path ends with the `close-out` skill once the owner gives merge consent.
 
 - Branches (`dev` and `main`), commits, versioning, releases, hotfixes: [docs/agents/git.md](docs/agents/git.md)
 - Issue and spec format (Polish/English split): [docs/agents/ticket-format.md](docs/agents/ticket-format.md)
+- API modules (layout, file roles, errors, tests, generated clients): [docs/agents/api-modules.md](docs/agents/api-modules.md)
 - Research notes go to `docs/research/<slug>.md`. Prototypes go to `prototype/<slug>/` and are deleted before merge; the decision they produced lands in a spec, ticket or ADR.
 
 ## Agent skills

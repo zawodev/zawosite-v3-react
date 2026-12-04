@@ -17,7 +17,7 @@ Needs Node 24 with corepack (`corepack enable`) and Docker.
 pnpm dev
 ```
 
-This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`).
+This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. `migrate` also seeds a few sample Games. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`).
 
 Without Node on the host, `docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing.
 
@@ -31,5 +31,6 @@ The dev containers run as uid 1000 and write into the repo (`node_modules`, `.ne
 | `pnpm lint` | oxlint |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm db:migrate` | creates and applies a migration from `apps/api/prisma/schema.prisma` inside the running `api` container |
+| `pnpm api:client` | writes `apps/api/openapi.json` from the route schemas and regenerates the web client; commit both |
 
-UI copy lives in `apps/web/messages/en.json` and `pl.json`; every string goes into both.
+UI copy lives in `apps/web/messages/en.json` and `pl.json`; every string goes into both. API modules follow [docs/agents/api-modules.md](docs/agents/api-modules.md).

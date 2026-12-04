@@ -28,6 +28,8 @@ jobs:
             - run: pnpm lint
             - run: pnpm format:check
             - run: pnpm typecheck
+            # the committed OpenAPI document and web client must match the route schemas
+            - run: pnpm api:client && git diff --exit-code
             # unit tests only: the e2e suite needs a running stack, which arrives with the production compose
             - run: pnpm test
 

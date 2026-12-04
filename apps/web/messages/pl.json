@@ -32,6 +32,11 @@
     "Footer": {
         "github": "Kod na GitHubie"
     },
+    "GamesPage": {
+        "title": "Gry",
+        "count": "{count, plural, one {# Gra} few {# Gry} many {# Gier} other {# Gry}}",
+        "empty": "Nie ma jeszcze żadnych Gier. Pierwsze są w drodze."
+    },
     "Tag": {
         "featured": "Polecana",
         "inDevelopment": "W rozwoju"

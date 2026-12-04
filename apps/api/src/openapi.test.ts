@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from './app.ts';
-import { createPrisma } from './db.ts';
+import { startOfflineApp } from './test/offline-app.ts';
 
 describe('GET /api/openapi.json', () => {
-    it('describes the health route and its responses', async () => {
+    it('describes every route, its responses and the named schemas', async () => {
         // the document is built from route schemas, so no database is needed
-        const prisma = createPrisma('postgresql://hub:hub@127.0.0.1:1/hub');
-        const app = await buildApp({ prisma });
+        const { app, close } = await startOfflineApp();
 
         try {
             const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
@@ -19,9 +17,24 @@ describe('GET /api/openapi.json', () => {
                 '503',
             ]);
             expect(document.paths['/api/openapi.json']).toBeUndefined();
+            expect(document.paths['/api/games'].get.operationId).toBe('listGames');
+            expect(Object.keys(document.paths['/api/games/{slug}'].get.responses)).toEqual([
+                '200',
+                '404',
+            ]);
+            // named schemas become named types in every generated client, and only once each
+            expect(Object.keys(document.components.schemas).toSorted()).toEqual([
+                'AspectRatio',
+                'Bilingual',
+                'Control',
+                'Engine',
+                'GameBuildSummary',
+                'GameDetail',
+                'GameSummary',
+                'Tag',
+            ]);
         } finally {
-            await app.close();
-            await prisma.$disconnect();
+            await close();
         }
     });
 });
