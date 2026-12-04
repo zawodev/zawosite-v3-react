@@ -81,18 +81,18 @@ test.describe('a Game Build on play.', () => {
     });
 });
 
-test.describe('embedding a Game Build', () => {
-    // pages on both sides come from loopback, since Chromium's Local Network Access checks
-    // refuse a frame on localhost inside a page without an address, such as one from page.route
-    async function embedFixture(page: Page) {
-        await page.evaluate((src) => {
-            const frame = document.createElement('iframe');
-            frame.src = src;
-            document.body.append(frame);
-        }, fixtureUrl);
-        return page.frameLocator(`iframe[src="${fixtureUrl}"]`);
-    }
+// pages on both sides come from loopback, since Chromium's Local Network Access checks
+// refuse a frame on localhost inside a page without an address, such as one from page.route
+async function embedFixture(page: Page) {
+    await page.evaluate((src) => {
+        const frame = document.createElement('iframe');
+        frame.src = src;
+        document.body.append(frame);
+    }, fixtureUrl);
+    return page.frameLocator(`iframe[src="${fixtureUrl}"]`);
+}
 
+test.describe('embedding a Game Build', () => {
     test('works on the Hub', async ({ page }) => {
         await page.goto('/en');
 

@@ -13,3 +13,6 @@ next-env.d.ts
 .private
 .vscode/settings.json
 .pnpm-store
+
+# the fixture Game Build's .br and .gz siblings must stay byte-identical to their plain files
+e2e/fixtures/game-builds
