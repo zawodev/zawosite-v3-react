@@ -52,7 +52,7 @@ Merge with `gh pr merge <n> --merge --delete-branch` into the branch's base, and
 A version is `3.MINOR.PATCH`, and it lives only in annotated git tags `vX.Y.Z`. No file in the repository holds it ([ADR-0012](../adr/0012-dev-and-main-branches.md)).
 
 - **Major** stays 3, because a new major means rewriting the site.
-- **Minor** is a release line. `v3.0` is everything up to the first production release, `v3.1` everything up to the next one. The roadmap names lines, never patches.
+- **Minor** counts releases. Whenever the owner wants something new on the server, the tip of `dev` is released, and the next merge opens a new minor. The roadmap names no versions: a feature ships in whichever release it is ready for, and no release waits for a planned feature.
 - **Patch** counts merges into `dev`. Every PR merged into `dev` gets the next one, whatever it changes: tickets, docs, Dependabot updates and merge-backs alike.
 
 ### Tagging a merge into `dev`
@@ -77,7 +77,7 @@ The tag goes on the merge commit, right after the merge. Until CI tags merges in
 
 The owner decides that a line is complete and asks for a release. The release is the tag on the tip of `dev`, for example `v3.0.17`; nothing is bumped.
 
-1. Open a PR `dev → main` titled `Release v3.0`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if a merge landed without one, tag it first.
+1. Open a PR `dev → main` titled `Release v3.0.17`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if a merge landed without one, tag it first.
 2. Merge it. The merge commit on `main` stays untagged: its tree is the tagged commit's.
 3. Create the GitHub Release on the existing tag, with notes since the previous release (omit `--notes-start-tag` for the first one):
 
