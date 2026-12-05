@@ -83,7 +83,11 @@ export function CatalogView({
         setSaved(undefined);
         const { game } = await call<{ game: GameDetail | null }>(
             `/publisher/game-detail?target=${target}&slug=${slug}`,
-        );
+        ).catch((error: Error) => {
+            setProblem(`Nie mogę otworzyć Gry: ${error.message}`);
+            return { game: undefined };
+        });
+        if (game === undefined) return;
         if (!game) return setProblem('Tej Gry już nie ma.');
         setSelected(game);
         setForm(detailsForm(game));
