@@ -57,27 +57,15 @@ A version is `3.MINOR.PATCH`, and it lives only in annotated git tags `vX.Y.Z`. 
 
 ### Tagging a merge into `dev`
 
-Take the highest tag. If its line already has a GitHub Release, the merge opens the next line at `.0`; otherwise it gets the next patch:
+CI does it: on every push to `dev`, the Publish workflow runs `scripts/tag-merges.sh` and publishes that version's images ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). The rule it follows: take the highest tag; if its line already has a GitHub Release, the merge opens the next line at `.0`, otherwise it gets the next patch. The script walks `dev`'s first-parent history back to the last tagged merge, so merges that land close together all get a tag, in order.
 
-```bash
-git fetch --tags
-latest=$(git tag -l 'v*' --sort=-v:refname | head -1)   # e.g. v3.0.17
-line=${latest%.*}                                        # v3.0
-if gh release list --json tagName --jq '.[].tagName' | grep -q "^$line\."; then
-  next="${line%.*}.$(( ${line##*.} + 1 )).0"             # v3.1.0
-else
-  next="$line.$(( ${latest##*.} + 1 ))"                  # v3.0.18
-fi
-git tag -a "$next" -m "$next" origin/dev && git push origin "$next"
-```
-
-The tag goes on the merge commit, right after the merge. Until CI tags merges into `dev` by itself, the `close-out` skill does it.
+Nobody tags a merge into `dev` by hand. After merging, check that the Publish run finished and the tag exists (`git fetch --tags && git tag --points-at origin/dev`).
 
 ### Release
 
 The owner decides that a line is complete and asks for a release. The release is the tag on the tip of `dev`, for example `v3.0.17`; nothing is bumped.
 
-1. Open a PR `dev → main` titled `Release v3.0.17`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if a merge landed without one, tag it first.
+1. Open a PR `dev → main` titled `Release v3.0.17`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if it does not, wait for the Publish run on `dev` to finish.
 2. Merge it. The merge commit on `main` stays untagged: its tree is the tagged commit's.
 3. Create the GitHub Release on the existing tag, with notes since the previous release (omit `--notes-start-tag` for the first one):
 
@@ -92,8 +80,8 @@ The next merge into `dev` then opens `v3.1.0` by the rule above.
 A hotfix continues the patches of the released line: after release `v3.0.17`, the first hotfix is `v3.0.18`, while `dev` is already on `v3.1.*`, so the numbers never collide.
 
 1. Cut `hotfix/<issue#>-<slug>` from `main` and open a PR into `main`.
-2. After the merge, tag the merge commit on `main` with the highest `v3.0.*` tag plus one patch, push it, and create its GitHub Release as above.
-3. Merge `main` back into `dev` through a PR from a `chore/merge-back-<tag>` branch cut from `dev`. It is tagged like any other merge into `dev`.
+2. After the merge, tag the merge commit on `main` with the highest `v3.0.*` tag plus one patch and push it; the Publish workflow builds its images. Then create its GitHub Release as above.
+3. Merge `main` back into `dev` through a PR from a `chore/merge-back-<tag>` branch cut from `dev`. CI tags it like any other merge into `dev`.
 
 The owner's merge consent for a release or a hotfix also covers its merge-back PR into `dev`.
 
