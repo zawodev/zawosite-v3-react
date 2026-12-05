@@ -1,3 +1,9 @@
 /* the Hub's own tokens and themes, so the publisher looks like the site it publishes to */
 @import '../../../web/src/app/globals.css';
 @source '..';
+
+/* the Hub loads Geist through Next.js, which the publisher does not have */
+:root {
+    --font-geist-sans: ui-sans-serif, system-ui, sans-serif;
+    --font-geist-mono: ui-monospace, monospace;
+}
