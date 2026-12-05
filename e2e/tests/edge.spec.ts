@@ -20,9 +20,9 @@ test.describe('servers.', () => {
             (url) =>
                 new Promise<string>((resolve, reject) => {
                     const socket = new WebSocket(url);
-                    socket.onopen = () => socket.send('ping');
-                    socket.onmessage = (event) => resolve(String(event.data));
-                    socket.onerror = () => reject(new Error('WebSocket failed'));
+                    socket.addEventListener('open', () => socket.send('ping'));
+                    socket.addEventListener('message', (event) => resolve(String(event.data)));
+                    socket.addEventListener('error', () => reject(new Error('WebSocket failed')));
                 }),
             `ws://servers.${domain}/fixture/lobby`,
         );
