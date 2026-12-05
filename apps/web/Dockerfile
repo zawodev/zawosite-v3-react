@@ -1,5 +1,5 @@
 # built from the repo root: docker build -f apps/web/Dockerfile .
-FROM node:24.23.0-trixie-slim AS build
+FROM node:26.14.0-trixie-slim AS build
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 COPY apps/web apps/web
 RUN pnpm --filter web build
 
-FROM node:24.23.0-trixie-slim
+FROM node:26.14.0-trixie-slim
 
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
