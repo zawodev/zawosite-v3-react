@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { PrismaClient } from '../../db.ts';
 import { gamesRepository } from './games.repository.ts';
 import { errorSchema } from '../../shared/errors.ts';
-import { GameDetail, GameSummary } from './games.schemas.ts';
+import { GameDetail, GameSummary, Tag } from './games.schemas.ts';
 
 export const gamesRoutes: FastifyPluginAsyncZod<{ prisma: PrismaClient }> = async (
     app,
@@ -21,6 +21,18 @@ export const gamesRoutes: FastifyPluginAsyncZod<{ prisma: PrismaClient }> = asyn
             },
         },
         () => games.list(),
+    );
+
+    app.get(
+        '/tags',
+        {
+            schema: {
+                operationId: 'listTags',
+                tags: ['games'],
+                response: { 200: z.array(Tag) },
+            },
+        },
+        () => games.listTags(),
     );
 
     app.get(

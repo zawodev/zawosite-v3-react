@@ -8,15 +8,22 @@ import {
 } from 'fastify-type-provider-zod';
 import type { PrismaClient } from './db.ts';
 import { healthRoutes } from './health.ts';
+import { gamesPublishingRoutes } from './modules/games/games.publishing.routes.ts';
 import { gamesRoutes } from './modules/games/games.routes.ts';
 import { transformObject } from './openapi.ts';
 
 export interface AppOptions {
     prisma: PrismaClient;
     logger?: boolean;
+    // only the internal port's app publishes, so only it is given the build directory (ADR-0009)
+    publishing?: { gameBuildsDir: string };
 }
 
-export async function buildApp({ prisma, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({
+    prisma,
+    logger = false,
+    publishing,
+}: AppOptions): Promise<FastifyInstance> {
     const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
@@ -42,6 +49,9 @@ export async function buildApp({ prisma, logger = false }: AppOptions): Promise<
 
     await app.register(healthRoutes, { prefix: '/api', prisma });
     await app.register(gamesRoutes, { prefix: '/api', prisma });
+    if (publishing) {
+        await app.register(gamesPublishingRoutes, { prefix: '/internal', prisma, ...publishing });
+    }
 
     app.get('/api/openapi.json', { schema: { hide: true } }, () => app.swagger());
 

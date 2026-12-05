@@ -187,6 +187,29 @@ export const listGames = async (
     });
 };
 
+export type listTagsResponse200 = {
+    data: Tag[];
+    status: 200;
+};
+
+export type listTagsResponseSuccess = listTagsResponse200 & {
+    headers: Headers;
+};
+export type listTagsResponse = listTagsResponseSuccess;
+
+export const getListTagsUrl = () => {
+    return `/api/tags`;
+};
+
+export const listTags = async (
+    options?: Parameters<typeof apiFetch>[1],
+): Promise<listTagsResponse> => {
+    return apiFetch<listTagsResponse>(getListTagsUrl(), {
+        ...options,
+        method: 'GET',
+    });
+};
+
 export type getGameResponse200 = {
     data: GameDetail;
     status: 200;

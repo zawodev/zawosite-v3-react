@@ -1,0 +1,690 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "zawosite API",
+        "version": "3"
+    },
+    "components": {
+        "schemas": {
+            "EngineInput": {
+                "type": "string",
+                "enum": ["godot", "unity", "phaser"]
+            },
+            "ControlInput": {
+                "type": "string",
+                "enum": ["wasd", "arrows", "space", "keyboard", "mouse", "touch", "gamepad"]
+            },
+            "AspectRatioInput": {
+                "type": "object",
+                "properties": {
+                    "width": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    },
+                    "height": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    }
+                },
+                "required": ["width", "height"]
+            },
+            "BilingualTextInput": {
+                "type": "object",
+                "properties": {
+                    "en": {
+                        "type": "string",
+                        "pattern": "\\S"
+                    },
+                    "pl": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "\\S"
+                    }
+                },
+                "required": ["en", "pl"]
+            },
+            "NewGameBuildInput": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "allOf": [
+                            {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^[0-9a-f-]+$"
+                            }
+                        ]
+                    },
+                    "version": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "pattern": "^\\S+$"
+                    },
+                    "engine": {
+                        "$ref": "#/components/schemas/EngineInput"
+                    },
+                    "engineVersion": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 32,
+                        "pattern": "^\\S+$"
+                    }
+                },
+                "required": ["id", "version", "engine", "engineVersion"]
+            },
+            "NewGameInput": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "title": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    },
+                    "description": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    },
+                    "inDevelopment": {
+                        "type": "boolean"
+                    },
+                    "aspectRatio": {
+                        "$ref": "#/components/schemas/AspectRatioInput"
+                    },
+                    "tagIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                        }
+                    },
+                    "controls": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ControlInput"
+                        }
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2}$"
+                        }
+                    },
+                    "build": {
+                        "$ref": "#/components/schemas/NewGameBuildInput"
+                    }
+                },
+                "required": [
+                    "slug",
+                    "title",
+                    "description",
+                    "inDevelopment",
+                    "aspectRatio",
+                    "tagIds",
+                    "controls",
+                    "languages",
+                    "build"
+                ]
+            },
+            "NewTagInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    }
+                },
+                "required": ["name"]
+            },
+            "Bilingual": {
+                "type": "object",
+                "properties": {
+                    "en": {
+                        "type": "string"
+                    },
+                    "pl": {
+                        "nullable": true,
+                        "type": "string"
+                    }
+                },
+                "required": ["en", "pl"],
+                "additionalProperties": false
+            },
+            "Engine": {
+                "type": "string",
+                "enum": ["godot", "unity", "phaser"]
+            },
+            "Control": {
+                "type": "string",
+                "enum": ["wasd", "arrows", "space", "keyboard", "mouse", "touch", "gamepad"]
+            },
+            "GameBuildSummary": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "engine": {
+                        "$ref": "#/components/schemas/Engine"
+                    },
+                    "engineVersion": {
+                        "nullable": true,
+                        "type": "string"
+                    },
+                    "publishedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                },
+                "required": ["id", "version", "engine", "engineVersion", "publishedAt"],
+                "additionalProperties": false
+            },
+            "Tag": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                    },
+                    "name": {
+                        "$ref": "#/components/schemas/Bilingual"
+                    }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+            },
+            "GameSummary": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "$ref": "#/components/schemas/Bilingual"
+                    },
+                    "inDevelopment": {
+                        "type": "boolean"
+                    },
+                    "thumbnail": {
+                        "nullable": true,
+                        "type": "string"
+                    },
+                    "featuredPosition": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tag"
+                        }
+                    },
+                    "currentBuild": {
+                        "$ref": "#/components/schemas/GameBuildSummary"
+                    }
+                },
+                "required": [
+                    "slug",
+                    "title",
+                    "inDevelopment",
+                    "thumbnail",
+                    "featuredPosition",
+                    "tags",
+                    "currentBuild"
+                ],
+                "additionalProperties": false
+            },
+            "AspectRatio": {
+                "type": "object",
+                "properties": {
+                    "width": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    },
+                    "height": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991
+                    }
+                },
+                "required": ["width", "height"],
+                "additionalProperties": false
+            },
+            "GameDetail": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "$ref": "#/components/schemas/Bilingual"
+                    },
+                    "inDevelopment": {
+                        "type": "boolean"
+                    },
+                    "thumbnail": {
+                        "nullable": true,
+                        "type": "string"
+                    },
+                    "featuredPosition": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tag"
+                        }
+                    },
+                    "currentBuild": {
+                        "$ref": "#/components/schemas/GameBuildSummary"
+                    },
+                    "description": {
+                        "$ref": "#/components/schemas/Bilingual"
+                    },
+                    "aspectRatio": {
+                        "$ref": "#/components/schemas/AspectRatio"
+                    },
+                    "controls": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Control"
+                        }
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2}$"
+                        }
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GameBuildSummary"
+                        }
+                    }
+                },
+                "required": [
+                    "slug",
+                    "title",
+                    "inDevelopment",
+                    "thumbnail",
+                    "featuredPosition",
+                    "tags",
+                    "currentBuild",
+                    "description",
+                    "aspectRatio",
+                    "controls",
+                    "languages",
+                    "builds"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "paths": {
+        "/api/health": {
+            "get": {
+                "operationId": "getHealth",
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "enum": ["ok"]
+                                        }
+                                    },
+                                    "required": ["status"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["DATABASE_UNAVAILABLE"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/games": {
+            "get": {
+                "operationId": "listGames",
+                "tags": ["games"],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameSummary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/tags": {
+            "get": {
+                "operationId": "listTags",
+                "tags": ["games"],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Tag"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/games/{slug}": {
+            "get": {
+                "operationId": "getGame",
+                "tags": ["games"],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "slug",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/games": {
+            "post": {
+                "operationId": "publishNewGame",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewGameInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_ALREADY_EXISTS", "GAME_BUILD_ID_TAKEN"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_NOT_FOUND", "GAME_BUILD_FILES_MISSING"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/games/{slug}/builds": {
+            "post": {
+                "operationId": "publishGameBuild",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewGameBuildInput"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        },
+                        "in": "path",
+                        "name": "slug",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "GAME_BUILD_VERSION_TAKEN",
+                                                "GAME_BUILD_ID_TAKEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_BUILD_FILES_MISSING"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/tags": {
+            "post": {
+                "operationId": "createTag",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewTagInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Tag"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_ALREADY_EXISTS"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

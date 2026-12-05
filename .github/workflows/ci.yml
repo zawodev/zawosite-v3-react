@@ -42,7 +42,7 @@ jobs:
               with:
                   node-version: 24
                   cache: pnpm
-            - run: pnpm install --frozen-lockfile --filter e2e
+            - run: pnpm install --frozen-lockfile --filter e2e --filter "publisher..."
             - run: pnpm --filter e2e exec playwright install --with-deps chromium
             # the production stack built from this PR, with docker-compose.ci.yml for localhost, the seed and fixtures
             - name: Write .env
@@ -53,8 +53,10 @@ jobs:
                   HUB_VERSION=ci
                   POSTGRES_PASSWORD=ci
                   TUNNEL_TOKEN=unused
-                  GAME_BUILDS_DIR=./e2e/fixtures/game-builds
+                  GAME_BUILDS_DIR=./game-builds
                   EOF
+            # a build directory the API may write, holding the fixture Game Build the suite expects
+            - run: mkdir game-builds && cp -r e2e/fixtures/game-builds/. game-builds/
             - run: docker compose build
             # deploying the images built above exercises deploy.sh as the server runs it
             - run: ./deploy.sh ci

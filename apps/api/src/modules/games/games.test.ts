@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '../../test/app.ts';
-import { publishGame } from './games.fixtures.ts';
+import { placeGameBuildFiles, publishGame } from './games.fixtures.ts';
 
 describe('games', () => {
     let hub: TestApp;
@@ -27,6 +29,36 @@ describe('games', () => {
     afterAll(async () => {
         await hub?.close();
     });
+
+    // a Game published through the endpoint, so its current Game Build has files on disk
+    async function publishedGame(slug: string) {
+        const id = await placeGameBuildFiles(hub.gameBuildsDir, slug);
+        const response = await hub.internal.inject({
+            method: 'POST',
+            url: '/internal/games',
+            payload: {
+                slug,
+                title: { en: slug, pl: null },
+                description: { en: 'About it.', pl: null },
+                inDevelopment: true,
+                aspectRatio: { width: 16, height: 9 },
+                tagIds: [],
+                controls: [],
+                languages: [],
+                build: { id, version: '1.0.0', engine: 'unity', engineVersion: '6000.0' },
+            },
+        });
+        expect(response.statusCode).toBe(201);
+        return id;
+    }
+
+    function publishBuild(slug: string, build: Record<string, unknown>) {
+        return hub.internal.inject({
+            method: 'POST',
+            url: `/internal/games/${slug}/builds`,
+            payload: { engine: 'unity', engineVersion: '6000.1', ...build },
+        });
+    }
 
     describe('GET /api/games', () => {
         it('lists every Game by its current Game Build, newest publish first', async () => {
@@ -112,6 +144,278 @@ describe('games', () => {
 
             expect(response.statusCode).toBe(404);
             expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+        });
+    });
+
+    describe('GET /api/tags', () => {
+        it('lists every Tag by its English name', async () => {
+            await publishGame(hub.prisma, {
+                slug: 'tag-source',
+                tags: [
+                    { en: 'Zombie', pl: 'Zombie' },
+                    { en: 'Adventure', pl: 'Przygodowa' },
+                ],
+            });
+
+            const response = await hub.app.inject({ method: 'GET', url: '/api/tags' });
+
+            expect(response.statusCode).toBe(200);
+            const names = response.json().map((tag: { name: { en: string } }) => tag.name.en);
+            // other tests in this file add Tags too
+            expect(names.filter((name: string) => ['Zombie', 'Adventure'].includes(name))).toEqual([
+                'Adventure',
+                'Zombie',
+            ]);
+            expect(response.json()[0]).toEqual({
+                id: expect.any(Number),
+                name: { en: 'Adventure', pl: 'Przygodowa' },
+            });
+        });
+    });
+
+    describe('POST /internal/tags', () => {
+        it('adds a Tag that new Games can then name', async () => {
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/tags',
+                payload: { name: { en: 'Roguelike', pl: 'Rogalik' } },
+            });
+
+            expect(response.statusCode).toBe(201);
+            expect(response.json()).toEqual({
+                id: expect.any(Number),
+                name: { en: 'Roguelike', pl: 'Rogalik' },
+            });
+            const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+            expect(tags).toContainEqual(response.json());
+        });
+
+        it('answers TAG_ALREADY_EXISTS for an English name the list has, in any letter case', async () => {
+            await publishGame(hub.prisma, { slug: 'tag-owner', tags: [{ en: 'Sandbox' }] });
+
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/tags',
+                payload: { name: { en: 'sandbox', pl: null } },
+            });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'TAG_ALREADY_EXISTS' });
+        });
+    });
+
+    describe('POST /internal/games', () => {
+        const build = { version: '1.0.0', engine: 'phaser', engineVersion: null };
+
+        // a valid new Game; each test changes only what it is about
+        function publishNew(change: Record<string, unknown>) {
+            return hub.internal.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {
+                    title: { en: 'Some Game', pl: null },
+                    description: { en: 'About it.', pl: null },
+                    inDevelopment: false,
+                    aspectRatio: { width: 16, height: 9 },
+                    tagIds: [],
+                    controls: [],
+                    languages: [],
+                    build,
+                    ...change,
+                },
+            });
+        }
+
+        it('adds a new Game with its first Game Build as the current one', async () => {
+            const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'fresh');
+
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {
+                    slug: 'fresh',
+                    title: { en: 'Fresh', pl: 'Świeża' },
+                    description: { en: 'Brand **new**.', pl: null },
+                    inDevelopment: true,
+                    aspectRatio: { width: 4, height: 3 },
+                    tagIds: [],
+                    controls: ['mouse', 'touch'],
+                    languages: ['en'],
+                    build: { id: buildId, version: '0.1.0', engine: 'godot', engineVersion: '4.5' },
+                },
+            });
+
+            expect(response.statusCode).toBe(201);
+            const game = (await hub.app.inject({ method: 'GET', url: '/api/games/fresh' })).json();
+            expect(game).toMatchObject({
+                slug: 'fresh',
+                title: { en: 'Fresh', pl: 'Świeża' },
+                description: { en: 'Brand **new**.', pl: null },
+                inDevelopment: true,
+                aspectRatio: { width: 4, height: 3 },
+                thumbnail: null,
+                featuredPosition: null,
+                tags: [],
+                controls: ['mouse', 'touch'],
+                languages: ['en'],
+                currentBuild: {
+                    id: buildId,
+                    version: '0.1.0',
+                    engine: 'godot',
+                    engineVersion: '4.5',
+                },
+            });
+            expect(game.builds).toHaveLength(1);
+            expect(response.json()).toEqual(game);
+        });
+
+        it('gives the new Game the Tags it names', async () => {
+            await publishGame(hub.prisma, { slug: 'tag-holder', tags: [{ en: 'Racing' }] });
+            const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+            const racing = tags.find((tag: { name: { en: string } }) => tag.name.en === 'Racing');
+            const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'tagged');
+
+            const response = await publishNew({
+                slug: 'tagged',
+                tagIds: [racing.id],
+                build: { ...build, id: buildId },
+            });
+
+            expect(response.statusCode).toBe(201);
+            expect(response.json().tags).toEqual([
+                { id: racing.id, name: { en: 'Racing', pl: null } },
+            ]);
+        });
+
+        it('exists only on the internal port', async () => {
+            const response = await hub.app.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {},
+            });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'ROUTE_NOT_FOUND' });
+        });
+
+        it('answers GAME_ALREADY_EXISTS for a slug a Game has', async () => {
+            const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'older');
+
+            const response = await publishNew({ slug: 'older', build: { ...build, id: buildId } });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'GAME_ALREADY_EXISTS' });
+        });
+
+        it('answers TAG_NOT_FOUND for a Tag the list does not have', async () => {
+            const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'tagged-wrong');
+
+            const response = await publishNew({
+                slug: 'tagged-wrong',
+                tagIds: [999_999],
+                build: { ...build, id: buildId },
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'TAG_NOT_FOUND' });
+        });
+
+        it('answers GAME_BUILD_FILES_MISSING when the files were not copied first', async () => {
+            const response = await publishNew({
+                slug: 'not-copied',
+                build: { ...build, id: '0b9a3c2e-7d41-4f6a-9e8b-2c5d1a3f4e60' },
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_FILES_MISSING' });
+            const listed = await hub.app.inject({ method: 'GET', url: '/api/games/not-copied' });
+            expect(listed.statusCode).toBe(404);
+        });
+
+        it.each([
+            ['a slug edge cannot serve', { slug: 'Bad Slug' }],
+            ['an empty English title', { title: { en: ' ', pl: null } }],
+            ['a Control the Hub does not draw', { controls: ['joystick'] }],
+            [
+                'an uppercase build id',
+                { build: { ...build, id: '0B9A3C2E-7D41-4F6A-9E8B-2C5D1A3F4E60' } },
+            ],
+        ])('answers VALIDATION_FAILED for %s', async (_case, change) => {
+            const response = await publishNew({ slug: 'invalid', ...change });
+
+            expect(response.statusCode).toBe(400);
+            expect(response.json()).toEqual({ code: 'VALIDATION_FAILED' });
+        });
+    });
+
+    describe('POST /internal/games/:slug/builds', () => {
+        it('makes the new Game Build current, keeps the previous one as a record and removes its files', async () => {
+            const previousId = await publishedGame('updated');
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'updated');
+
+            const response = await publishBuild('updated', { id, version: '1.1.0' });
+
+            expect(response.statusCode).toBe(201);
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/updated' })
+            ).json();
+            expect(response.json()).toEqual(game);
+            expect(game.currentBuild).toMatchObject({
+                id,
+                version: '1.1.0',
+                engineVersion: '6000.1',
+            });
+            expect(game.builds.map((b: { version: string }) => b.version)).toEqual([
+                '1.1.0',
+                '1.0.0',
+            ]);
+            expect(existsSync(join(hub.gameBuildsDir, 'updated', previousId))).toBe(false);
+            expect(existsSync(join(hub.gameBuildsDir, 'updated', id, 'index.html'))).toBe(true);
+        });
+
+        it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'unknown');
+
+            const response = await publishBuild('unknown', { id, version: '1.0.0' });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+        });
+
+        it('answers GAME_BUILD_VERSION_TAKEN for a version the Game already published', async () => {
+            const currentId = await publishedGame('same-version');
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'same-version');
+
+            const response = await publishBuild('same-version', { id, version: '1.0.0' });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_VERSION_TAKEN' });
+            expect(existsSync(join(hub.gameBuildsDir, 'same-version', currentId))).toBe(true);
+        });
+
+        it('answers GAME_BUILD_ID_TAKEN for a build id a Game Build already has', async () => {
+            const currentId = await publishedGame('same-id');
+
+            const response = await publishBuild('same-id', { id: currentId, version: '2.0.0' });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_ID_TAKEN' });
+        });
+
+        it('answers GAME_BUILD_FILES_MISSING and keeps the current Game Build', async () => {
+            const currentId = await publishedGame('not-copied-update');
+
+            const response = await publishBuild('not-copied-update', {
+                id: '5f0e2d1c-3b4a-4c5d-8e6f-7a8b9c0d1e2f',
+                version: '2.0.0',
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_FILES_MISSING' });
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/not-copied-update' })
+            ).json();
+            expect(game.currentBuild.id).toBe(currentId);
         });
     });
 });

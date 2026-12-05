@@ -12,4 +12,11 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    // the publisher runs on the host next to the stack, as on the owner's machine
+    webServer: {
+        command: 'pnpm --filter publisher start',
+        url: 'http://127.0.0.1:4100/publisher/options',
+        reuseExistingServer: true,
+        env: { BROWSER: 'none' },
+    },
 });

@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "pnpm install && docker compose -f docker-compose.dev.yml up --build",
+        "dev": "pnpm install && mkdir -p game-builds && docker compose -f docker-compose.dev.yml up --build",
         "test": "pnpm --recursive --if-present --filter '!e2e' test",
         "test:e2e": "pnpm --filter e2e test",
         "typecheck": "pnpm --recursive --if-present typecheck",
@@ -11,7 +11,8 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "db:migrate": "docker compose -f docker-compose.dev.yml exec api pnpm --filter api db:migrate",
-        "api:client": "pnpm --filter api openapi && pnpm --filter web api:client && prettier --write --log-level warn apps/api/openapi.json apps/web/src/api/generated.ts"
+        "api:client": "pnpm --filter api openapi && pnpm --filter web api:client && pnpm --filter publisher api:client && prettier --write --log-level warn apps/api/openapi.json apps/api/openapi.internal.json apps/web/src/api/generated.ts apps/publisher/src/api/generated.ts",
+        "publisher": "pnpm --filter publisher start"
     },
     "devDependencies": {
         "oxlint": "1.96.0",

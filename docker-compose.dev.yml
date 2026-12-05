@@ -17,6 +17,9 @@ x-node: &node
         NEXT_TELEMETRY_DISABLED: '1'
         PRISMA_HIDE_UPDATE_MESSAGE: '1'
 
+# the build directory: the publisher writes it and the API removes replaced Game Builds; `pnpm dev` creates it
+x-game-builds: &game-builds ${GAME_BUILDS_DIR:-./game-builds}:/srv/game-builds:z
+
 services:
     postgres:
         image: postgres:18.7-alpine3.24
@@ -42,8 +45,14 @@ services:
 
     migrate:
         <<: *node
-        # dev only: the seed adds sample Games, and skips any that already exist
-        command: sh -c "pnpm --filter api db:deploy && pnpm --filter api db:seed"
+        # dev only: the seed adds sample Games, and skips any that already exist; the e2e suite expects the fixture
+        # Game Build in the build directory, next to whatever the publisher put there
+        command: >-
+            sh -c "pnpm --filter api db:deploy && pnpm --filter api db:seed
+            && cp -r --update=none e2e/fixtures/game-builds/. /srv/game-builds/"
+        volumes:
+            - .:/repo:z
+            - *game-builds
         depends_on:
             deps:
                 condition: service_completed_successfully
@@ -53,6 +62,12 @@ services:
     api:
         <<: *node
         command: pnpm --filter api dev
+        volumes:
+            - .:/repo:z
+            - *game-builds
+        # the internal port, for the publisher (ADR-0009)
+        ports:
+            - 127.0.0.1:4001:4001
         healthcheck:
             test:
                 [
@@ -91,8 +106,7 @@ services:
         environment:
             PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
         volumes:
-            # the e2e fixture Game Build by default, which the Playwright suite expects to find
-            - ${GAME_BUILDS_DIR:-./e2e/fixtures/game-builds}:/srv/game-builds:ro,z
+            - ${GAME_BUILDS_DIR:-./game-builds}:/srv/game-builds:ro,z
         ports:
             - 127.0.0.1:80:80
         depends_on:

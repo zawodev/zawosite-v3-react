@@ -6,6 +6,7 @@ The Hub: the owner's Games, played in the browser, in English and Polish. Design
 
 - `apps/web`: Next.js 16 (App Router, Turbopack) with next-intl, every page under `/en` or `/pl`
 - `apps/api`: Fastify with Zod route schemas and an OpenAPI document at `/api/openapi.json`; PostgreSQL through Prisma 7
+- `apps/publisher`: the local tool that publishes Game Builds (Vite + React); runs on the owner's machine only
 - `infra/nginx`: `edge`, nginx with ngx_brotli, routing every host derived from `PUBLIC_DOMAIN`
 - `docker-compose.prod.yml`, `deploy.sh`, `scripts/`, `infra/systemd`: the server
 - `e2e`: Playwright smoke tests against the running stack
@@ -18,9 +19,9 @@ Needs Node 24 with corepack (`corepack enable`) and Docker.
 pnpm dev
 ```
 
-This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. `migrate` also seeds a few sample Games. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`). Game Builds are served on http://play.localhost/<game>/<build-id>/ from the build directory, which in dev is the e2e fixture in `e2e/fixtures/game-builds` unless `GAME_BUILDS_DIR` points elsewhere.
+This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. `migrate` also seeds a few sample Games. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`). Game Builds are served on http://play.localhost/<game>/<build-id>/ from the build directory, `game-builds/` unless `GAME_BUILDS_DIR` points elsewhere; `migrate` copies the e2e fixture Game Build into it. The internal API port, for the publisher, is `127.0.0.1:4001`.
 
-Without Node on the host, `docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing.
+Without Node on the host, `mkdir -p game-builds && docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing. Create `game-builds/` yourself first, or Docker creates it owned by root and `migrate` cannot copy the fixture into it.
 
 The dev containers run as uid 1000 and write into the repo (`node_modules`, `.next`, generated code), so the host user needs uid 1000 too.
 
@@ -32,9 +33,16 @@ The dev containers run as uid 1000 and write into the repo (`node_modules`, `.ne
 | `pnpm lint` | oxlint |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm db:migrate` | creates and applies a migration from `apps/api/prisma/schema.prisma` inside the running `api` container |
-| `pnpm api:client` | writes `apps/api/openapi.json` from the route schemas and regenerates the web client; commit both |
+| `pnpm api:client` | writes `apps/api/openapi.json` and `openapi.internal.json` from the route schemas and regenerates the web and publisher clients; commit all four |
+| `pnpm publisher` | opens the publisher on http://127.0.0.1:4100 |
 
-UI copy lives in `apps/web/messages/en.json` and `pl.json`; every string goes into both. API modules follow [docs/agents/api-modules.md](docs/agents/api-modules.md).
+UI copy lives in `apps/web/messages/en.json` and `pl.json`; every string goes into both.
+
+### Publishing a Game
+
+`pnpm publisher` opens a form in the browser. Give it the full path of an engine's web export folder: it detects the engine and suggests a slug, tells whether the Hub knows the Game, and asks for the details of a new one or only the version of a new Game Build. **Publikuj** compresses the files locally, copies them with `rsync` into the target's build directory under a new build id, and calls the internal API, which makes that Game Build current and removes the previous one's files.
+
+The target is the dev stack, or the server once `PUBLISHER_SSH_HOST` is set in `.env` (see `.env.example`). The server is reached over SSH with your key: `rsync` for the files and an `ssh -L` tunnel for the internal API, which listens on the server's loopback only. Needs `rsync` and `ssh` on your machine. API modules follow [docs/agents/api-modules.md](docs/agents/api-modules.md).
 
 ## The server
 

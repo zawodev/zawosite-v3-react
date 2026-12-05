@@ -272,6 +272,27 @@
                 }
             }
         },
+        "/api/tags": {
+            "get": {
+                "operationId": "listTags",
+                "tags": ["games"],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Tag"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/games/{slug}": {
             "get": {
                 "operationId": "getGame",

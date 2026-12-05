@@ -13,7 +13,12 @@ for (const locale of ['en', 'pl'] as const) {
 
         expect(response?.status()).toBe(200);
         const tiles = page.getByRole('main').getByRole('listitem').getByRole('link');
-        await expect(tiles.getByRole('heading')).toHaveText(seeded[locale]);
-        await expect(tiles.first()).toHaveAttribute('href', `/${locale}/games/star-courier`);
+        // the publisher's test adds a Game of its own, so only the seeded ones are compared
+        const titles = await tiles.getByRole('heading').allTextContents();
+        expect(titles.filter((title) => seeded[locale].includes(title))).toEqual(seeded[locale]);
+        await expect(tiles.filter({ hasText: seeded[locale][0] })).toHaveAttribute(
+            'href',
+            `/${locale}/games/star-courier`,
+        );
     });
 }

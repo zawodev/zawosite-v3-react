@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { PrismaClient } from '../../db.ts';
 import type { Engine } from '../../generated/prisma/enums.ts';
 import type { Control } from './controls.ts';
@@ -70,4 +73,13 @@ export async function publishGame(prisma: PrismaClient, fixture: GameFixture) {
             },
         },
     });
+}
+
+// puts a Game Build's files where the publisher copies them, under a new build id, and returns that id
+export async function placeGameBuildFiles(gameBuildsDir: string, slug: string) {
+    const id = randomUUID();
+    const dir = join(gameBuildsDir, slug, id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'index.html'), `<title>${slug}</title>\n`);
+    return id;
 }

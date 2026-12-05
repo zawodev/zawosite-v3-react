@@ -5,7 +5,7 @@
         "correctness": "error",
         "suspicious": "warn"
     },
-    "ignorePatterns": ["**/generated/**", "**/.next/**", "**/next-env.d.ts"],
+    "ignorePatterns": ["**/generated/**", "**/api/generated.ts", "**/.next/**", "**/next-env.d.ts"],
     "rules": {
         "react/react-in-jsx-scope": "off",
         "import/no-unassigned-import": [
