@@ -18,6 +18,11 @@ describe('GET /api/openapi.json', () => {
             ]);
             expect(document.paths['/api/openapi.json']).toBeUndefined();
             expect(document.paths['/api/games'].get.operationId).toBe('listGames');
+            expect(document.paths['/api/tags'].get.operationId).toBe('listTags');
+            // Publishing lives on the internal port alone
+            expect(
+                Object.keys(document.paths).filter((path) => path.startsWith('/internal')),
+            ).toEqual([]);
             expect(Object.keys(document.paths['/api/games/{slug}'].get.responses)).toEqual([
                 '200',
                 '404',

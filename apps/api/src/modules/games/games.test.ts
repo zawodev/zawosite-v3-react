@@ -121,7 +121,10 @@ describe('games', () => {
         it('lists every Tag by its English name', async () => {
             await publishGame(hub.prisma, {
                 slug: 'tag-source',
-                tags: [{ en: 'Zombie', pl: 'Zombie' }, { en: 'Adventure', pl: 'Przygodowa' }],
+                tags: [
+                    { en: 'Zombie', pl: 'Zombie' },
+                    { en: 'Adventure', pl: 'Przygodowa' },
+                ],
             });
 
             const response = await hub.app.inject({ method: 'GET', url: '/api/tags' });
@@ -141,26 +144,26 @@ describe('games', () => {
     });
 
     describe('POST /internal/games', () => {
-    const build = { version: '1.0.0', engine: 'phaser', engineVersion: null };
+        const build = { version: '1.0.0', engine: 'phaser', engineVersion: null };
 
-    // a valid new Game; each test changes only what it is about
-    function publishNew(change: Record<string, unknown>) {
-        return hub.internal.inject({
-            method: 'POST',
-            url: '/internal/games',
-            payload: {
-                title: { en: 'Some Game', pl: null },
-                description: { en: 'About it.', pl: null },
-                inDevelopment: false,
-                aspectRatio: { width: 16, height: 9 },
-                tagIds: [],
-                controls: [],
-                languages: [],
-                build,
-                ...change,
-            },
-        });
-    }
+        // a valid new Game; each test changes only what it is about
+        function publishNew(change: Record<string, unknown>) {
+            return hub.internal.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {
+                    title: { en: 'Some Game', pl: null },
+                    description: { en: 'About it.', pl: null },
+                    inDevelopment: false,
+                    aspectRatio: { width: 16, height: 9 },
+                    tagIds: [],
+                    controls: [],
+                    languages: [],
+                    build,
+                    ...change,
+                },
+            });
+        }
 
         it('adds a new Game with its first Game Build as the current one', async () => {
             const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'fresh');
@@ -194,7 +197,12 @@ describe('games', () => {
                 tags: [],
                 controls: ['mouse', 'touch'],
                 languages: ['en'],
-                currentBuild: { id: buildId, version: '0.1.0', engine: 'godot', engineVersion: '4.5' },
+                currentBuild: {
+                    id: buildId,
+                    version: '0.1.0',
+                    engine: 'godot',
+                    engineVersion: '4.5',
+                },
             });
             expect(game.builds).toHaveLength(1);
             expect(response.json()).toEqual(game);
@@ -213,11 +221,17 @@ describe('games', () => {
             });
 
             expect(response.statusCode).toBe(201);
-            expect(response.json().tags).toEqual([{ id: racing.id, name: { en: 'Racing', pl: null } }]);
+            expect(response.json().tags).toEqual([
+                { id: racing.id, name: { en: 'Racing', pl: null } },
+            ]);
         });
 
         it('exists only on the internal port', async () => {
-            const response = await hub.app.inject({ method: 'POST', url: '/internal/games', payload: {} });
+            const response = await hub.app.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {},
+            });
 
             expect(response.statusCode).toBe(404);
             expect(response.json()).toEqual({ code: 'ROUTE_NOT_FOUND' });
@@ -261,7 +275,10 @@ describe('games', () => {
             ['a slug edge cannot serve', { slug: 'Bad Slug' }],
             ['an empty English title', { title: { en: ' ', pl: null } }],
             ['a Control the Hub does not draw', { controls: ['joystick'] }],
-            ['an uppercase build id', { build: { ...build, id: '0B9A3C2E-7D41-4F6A-9E8B-2C5D1A3F4E60' } }],
+            [
+                'an uppercase build id',
+                { build: { ...build, id: '0B9A3C2E-7D41-4F6A-9E8B-2C5D1A3F4E60' } },
+            ],
         ])('answers VALIDATION_FAILED for %s', async (_case, change) => {
             const response = await publishNew({ slug: 'invalid', ...change });
 
@@ -308,10 +325,19 @@ describe('games', () => {
             const response = await publishBuild('updated', { id, version: '1.1.0' });
 
             expect(response.statusCode).toBe(201);
-            const game = (await hub.app.inject({ method: 'GET', url: '/api/games/updated' })).json();
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/updated' })
+            ).json();
             expect(response.json()).toEqual(game);
-            expect(game.currentBuild).toMatchObject({ id, version: '1.1.0', engineVersion: '6000.1' });
-            expect(game.builds.map((b: { version: string }) => b.version)).toEqual(['1.1.0', '1.0.0']);
+            expect(game.currentBuild).toMatchObject({
+                id,
+                version: '1.1.0',
+                engineVersion: '6000.1',
+            });
+            expect(game.builds.map((b: { version: string }) => b.version)).toEqual([
+                '1.1.0',
+                '1.0.0',
+            ]);
             expect(existsSync(join(hub.gameBuildsDir, 'updated', previousId))).toBe(false);
             expect(existsSync(join(hub.gameBuildsDir, 'updated', id, 'index.html'))).toBe(true);
         });

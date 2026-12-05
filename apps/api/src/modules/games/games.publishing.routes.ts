@@ -4,7 +4,7 @@ import type { PrismaClient } from '../../db.ts';
 import { errorSchema } from '../../shared/errors.ts';
 import { gameBuildFiles } from './game-build-files.ts';
 import { gamesRepository } from './games.repository.ts';
-import { GameBuildInput, GameDetail, NewGame, Slug } from './games.schemas.ts';
+import { NewGameBuild, GameDetail, NewGame, Slug } from './games.schemas.ts';
 
 // Publishing, on the internal port only (ADR-0009): the publisher copies a Game Build's files first, then calls these
 export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
@@ -50,7 +50,7 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                 operationId: 'publishGameBuild',
                 tags: ['games'],
                 params: z.object({ slug: Slug }),
-                body: GameBuildInput,
+                body: NewGameBuild,
                 response: {
                     201: GameDetail,
                     404: errorSchema('GAME_NOT_FOUND'),
@@ -79,7 +79,10 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                 await files
                     .remove(slug, replaced)
                     .catch((error: unknown) =>
-                        request.log.warn({ err: error, slug, replaced }, 'previous Game Build files stayed'),
+                        request.log.warn(
+                            { err: error, slug, replaced },
+                            'previous Game Build files stayed',
+                        ),
                     );
             }
             return reply.code(201).send((await games.find(slug))!);

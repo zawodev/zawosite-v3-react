@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
-import type { GameBuildInput, GameDetail, GameSummary, NewGame, Tag } from './games.schemas.ts';
+import type { NewGameBuild, GameDetail, GameSummary, NewGame, Tag } from './games.schemas.ts';
 
 const summaryInclude = {
     currentBuild: true,
@@ -86,7 +86,7 @@ export function gamesRepository(prisma: PrismaClient) {
         },
 
         // returns the id of the Game Build it replaced, whose files are no longer served
-        async publishBuild(slug: string, build: GameBuildInput): Promise<string | null> {
+        async publishBuild(slug: string, build: NewGameBuild): Promise<string | null> {
             return prisma.$transaction(async (tx) => {
                 const { currentBuildId } = await tx.game.findUniqueOrThrow({ where: { slug } });
                 await tx.game.update({
@@ -105,7 +105,7 @@ function toTag(tag: TagRow): Tag {
     return { id: tag.id, name: { en: tag.nameEn, pl: tag.namePl } };
 }
 
-function buildData(build: GameBuildInput) {
+function buildData(build: NewGameBuild) {
     return {
         id: build.id,
         version: build.version,

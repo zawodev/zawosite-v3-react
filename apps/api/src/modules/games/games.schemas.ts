@@ -67,15 +67,18 @@ export const Slug = z
     .max(64)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-// what a client sends: English must say something, and a Polish version is null rather than empty
-export const BilingualInput = z
-    .object({
-        en: z.string().trim().min(1),
-        pl: z.string().trim().min(1).nullable(),
-    })
-    .meta({ id: 'BilingualInput' });
+// what a client sends: English must say something, and a Polish version is null rather than blank;
+// a check rather than a trim, because a transform splits the schema into an input and an output component
+const Text = z.string().regex(/\S/);
 
-export const GameBuildInput = z
+export const BilingualText = z
+    .object({
+        en: Text,
+        pl: Text.nullable(),
+    })
+    .meta({ id: 'BilingualText' });
+
+export const NewGameBuild = z
     .object({
         // the directory the publisher copied the files into, under the Game's slug; edge matches it in lowercase
         id: z.uuid().regex(/^[0-9a-f-]+$/),
@@ -83,21 +86,21 @@ export const GameBuildInput = z
         engine: Engine,
         engineVersion: z.string().max(32).regex(/^\S+$/).nullable(),
     })
-    .meta({ id: 'GameBuildInput' });
+    .meta({ id: 'NewGameBuild' });
 
-export type GameBuildInput = z.infer<typeof GameBuildInput>;
+export type NewGameBuild = z.infer<typeof NewGameBuild>;
 
 export const NewGame = z
     .object({
         slug: Slug,
-        title: BilingualInput,
-        description: BilingualInput,
+        title: BilingualText,
+        description: BilingualText,
         inDevelopment: z.boolean(),
         aspectRatio: AspectRatio,
         tagIds: z.array(z.int()),
         controls: z.array(Control),
         languages: z.array(GameLanguage),
-        build: GameBuildInput,
+        build: NewGameBuild,
     })
     .meta({ id: 'NewGame' });
 
