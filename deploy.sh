@@ -19,7 +19,9 @@ version=${1#v}
 # the shell's value wins over .env, so the new version is used before .env records it
 export HUB_VERSION=$version
 
-if docker compose ps --status running --services | grep -qx postgres; then
+# captured first: under pipefail, grep -q quitting early could fail the pipeline and skip the dump
+running=$(docker compose ps --status running --services)
+if grep -qx postgres <<<"$running"; then
     scripts/backup.sh deploy
 fi
 

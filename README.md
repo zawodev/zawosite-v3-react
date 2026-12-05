@@ -70,7 +70,7 @@ cd ~/zawosite && git pull
 ```
 
 - **A branch in progress:** in GitHub, Actions → Publish → Run workflow on the branch, then `./deploy.sh sha-<first 7 characters of its commit>`. Until the first release, a branch whose migration changes before its merge may leave the database out of step; reset it then (`docker compose down` and remove the `zawosite_postgres` volume). After the first release, deploy tags only.
-- **Rollback:** deploy the previous version.
+- **Rollback:** deploy the previous version. If the compose file changed since, check out that version first (`git checkout v3.0.8 && ./deploy.sh 3.0.8`), then `git checkout dev` before the next deploy.
 - `git pull` keeps the compose file and scripts current; the images come from the version.
 
 ### Where things are
