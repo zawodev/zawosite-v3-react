@@ -47,31 +47,44 @@ The server runs `docker-compose.prod.yml` behind Cloudflare Tunnel ([ADR-0010](d
 Needs Docker with compose and a user in the `docker` group.
 
 ```sh
-git clone https://github.com/zawodev/zawosite-v3-react.git ~/zawosite && cd ~/zawosite
+git clone https://github.com/zawodev/zawosite-v3-react.git ~/projects/zawosite-v3 && cd ~/projects/zawosite-v3
 cp .env.example .env   # then uncomment and fill in the server block
 mkdir game-builds
 ```
 
-In the Cloudflare dashboard, point the apex, `www.`, `play.` and `servers.` of the tunnel at `http://edge:80`. If GHCR refuses a pull, make the `zawosite-*` packages public in their package settings on GitHub, or `docker login ghcr.io` once on the server.
+In the Cloudflare dashboard, give the tunnel one public hostname each for the apex, `www.`, `play.` and `servers.`, all with the service `http://edge:80`; routing past that lives in `infra/nginx/`. The images on GHCR are public, so the server pulls them without logging in.
 
 Daily database dumps run from a systemd user timer:
 
 ```sh
-systemctl --user link ~/zawosite/infra/systemd/zawosite-backup.service
-systemctl --user enable --now ~/zawosite/infra/systemd/zawosite-backup.timer
+systemctl --user link ~/projects/zawosite-v3/infra/systemd/zawosite-backup.service
+systemctl --user enable --now ~/projects/zawosite-v3/infra/systemd/zawosite-backup.timer
 loginctl enable-linger "$USER"   # so the timer runs while nobody is logged in
 ```
 
 ### Deploying
 
 ```sh
-cd ~/zawosite && git pull
+cd ~/projects/zawosite-v3 && git pull
 ./deploy.sh 3.0.9           # any tag, released or not
 ```
 
 - **A branch in progress:** in GitHub, Actions → Publish → Run workflow on the branch, then `./deploy.sh sha-<first 7 characters of its commit>`. Until the first release, a branch whose migration changes before its merge may leave the database out of step; reset it then (`docker compose down` and remove the `zawosite_postgres` volume). After the first release, deploy tags only.
 - **Rollback:** deploy the previous version. If the compose file changed since, check out that version first (`git checkout v3.0.8 && ./deploy.sh 3.0.8`), then `git checkout dev` before the next deploy.
 - `git pull` keeps the compose file and scripts current; the images come from the version.
+
+### The previous stack
+
+Nginx Proxy Manager, its tunnel connector and Clobber live in `~/projects/clobber-temp`, outside this repository, until Clobber leaves. They use the same tunnel token as the Hub, and two connectors of one tunnel would split the traffic, so only one stack runs at a time:
+
+```sh
+cd ~/projects/zawosite-v3 && docker compose down                          # to the previous stack
+cd ~/projects/clobber-temp && docker compose up -d
+cd ~/projects/clobber-temp && docker compose down                         # back to the Hub
+cd ~/projects/zawosite-v3 && ./deploy.sh "$(grep -oP '(?<=^HUB_VERSION=).*' .env)"
+```
+
+Its proxy answers on the service name `edge` too, so the tunnel's hostnames need no change either way. Clobber also needs `api.` pointed at `http://edge:80`; the Hub's `edge` drops requests for it.
 
 ### Where things are
 
