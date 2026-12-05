@@ -16,7 +16,9 @@ const PublishBody = z.object({
     dir: z.string(),
     slug: z.string(),
     // the API validates the Game itself and answers with a code the form shows
-    newGame: z.custom<Parameters<typeof publish>[1]['newGame']>((value) => typeof value === 'object'),
+    newGame: z.custom<Parameters<typeof publish>[1]['newGame']>(
+        (value) => typeof value === 'object',
+    ),
     build: z.custom<Parameters<typeof publish>[1]['build']>(
         (value) => typeof value === 'object' && value !== null,
     ),
@@ -44,7 +46,12 @@ export function publisherServer(settings: TargetSettings): Plugin {
             if (!isAbsolute(dir) || !(await stat(dir).catch(() => null))?.isDirectory()) {
                 return { error: 'NOT_A_FOLDER' };
             }
-            if (!(await access(join(dir, 'index.html')).then(() => true, () => false))) {
+            if (
+                !(await access(join(dir, 'index.html')).then(
+                    () => true,
+                    () => false,
+                ))
+            ) {
                 return { error: 'NO_INDEX_HTML' };
             }
             const files = await listFiles(dir);
@@ -62,7 +69,8 @@ export function publisherServer(settings: TargetSettings): Plugin {
             const target = targetNamed(url.searchParams.get('target'));
             const slug = url.searchParams.get('slug') ?? '';
             const response = await onHub(await target.apiUrl(), () => getGame(slug));
-            const versions = response.status === 200 ? response.data.builds.map((b) => b.version) : [];
+            const versions =
+                response.status === 200 ? response.data.builds.map((b) => b.version) : [];
             return {
                 exists: response.status === 200,
                 title: response.status === 200 ? response.data.title.en : null,

@@ -63,7 +63,12 @@ function serverTarget(host: string, settings: TargetSettings): Target {
         playOrigin: `https://play.${domain}`,
         apiUrl: async () => `http://127.0.0.1:${await tunnel.port()}`,
         copy: (prepared, slug, id) =>
-            run('rsync', [...rsyncArgs, '--rsh=ssh', `${prepared}/`, `${host}:${remoteDir}/${slug}/${id}/`]),
+            run('rsync', [
+                ...rsyncArgs,
+                '--rsh=ssh',
+                `${prepared}/`,
+                `${host}:${remoteDir}/${slug}/${id}/`,
+            ]),
         // slug and id are checked before anything is copied, so neither can reach outside the directory
         remove: (slug, id) => run('ssh', [host, 'rm', '-rf', '--', `'${remoteDir}/${slug}/${id}'`]),
     };

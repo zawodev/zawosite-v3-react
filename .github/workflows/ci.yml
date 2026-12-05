@@ -42,7 +42,7 @@ jobs:
               with:
                   node-version: 24
                   cache: pnpm
-            - run: pnpm install --frozen-lockfile --filter e2e
+            - run: pnpm install --frozen-lockfile --filter e2e --filter publisher
             - run: pnpm --filter e2e exec playwright install --with-deps chromium
             # the production stack built from this PR, with docker-compose.ci.yml for localhost, the seed and fixtures
             - name: Write .env

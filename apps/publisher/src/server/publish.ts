@@ -27,8 +27,7 @@ export interface PublishRequest {
 }
 
 export type PublishResult =
-    | { ok: true; game: GameDetail; playUrl: string; hubUrl: string }
-    | { ok: false; code: string };
+    { ok: true; game: GameDetail; playUrl: string; hubUrl: string } | { ok: false; code: string };
 
 // Publishing as ADR-0006 describes it: compress locally, copy under a new build id, then let the API switch
 export async function publish(target: Target, request: PublishRequest): Promise<PublishResult> {
@@ -48,7 +47,9 @@ export async function publish(target: Target, request: PublishRequest): Promise<
         const response = await onHub<publishNewGameResponse | publishGameBuildResponse>(
             await target.apiUrl(),
             () =>
-                newGame ? publishNewGame({ ...newGame, slug, build }) : publishGameBuild(slug, build),
+                newGame
+                    ? publishNewGame({ ...newGame, slug, build })
+                    : publishGameBuild(slug, build),
         );
         if (response.status !== 201) {
             await target.remove(slug, id);

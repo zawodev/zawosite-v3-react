@@ -6,6 +6,10 @@ export async function listFiles(dir: string): Promise<string[]> {
     const entries = await readdir(dir, { recursive: true, withFileTypes: true });
     return entries
         .filter((entry) => entry.isFile())
-        .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1).replaceAll('\\', '/'))
+        .map((entry) =>
+            join(entry.parentPath, entry.name)
+                .slice(dir.length + 1)
+                .replaceAll('\\', '/'),
+        )
         .toSorted();
 }

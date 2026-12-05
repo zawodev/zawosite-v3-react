@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 
 interface Options {
     targets: { name: string; label: string }[];
@@ -82,7 +82,9 @@ export function App() {
     const [inspection, setInspection] = useState<Inspection>();
 
     const [slug, setSlug] = useState('');
-    const [game, setGame] = useState<GameInfo>();
+    // kept with the target and slug it answers for, so a stale answer never shows for another Game
+    const [gameFor, setGameFor] = useState<{ key: string; info: GameInfo }>();
+    const game = gameFor?.key === `${target}/${slug}` ? gameFor.info : undefined;
     const [tags, setTags] = useState<Tag[]>([]);
 
     const [titleEn, setTitleEn] = useState('');
@@ -109,33 +111,35 @@ export function App() {
     }, []);
 
     useEffect(() => {
-        setProblem(undefined);
         call<Tag[]>(`/publisher/tags?target=${target}`).then(setTags, (error: Error) =>
             setProblem(`Nie mogę połączyć się z API celu: ${error.message}`),
         );
     }, [target]);
 
+    function showGame(forTarget: string, forSlug: string) {
+        return call<GameInfo>(`/publisher/game?target=${forTarget}&slug=${forSlug}`).then(
+            (info) => {
+                setGameFor({ key: `${forTarget}/${forSlug}`, info });
+                if (info.suggestedVersion) setVersion(info.suggestedVersion);
+            },
+            (error: Error) => setProblem(error.message),
+        );
+    }
+
+    const showGameLater = useEffectEvent(showGame);
+
     useEffect(() => {
-        setGame(undefined);
         if (!slugPattern.test(slug)) return;
-        const timer = setTimeout(() => {
-            call<GameInfo>(`/publisher/game?target=${target}&slug=${slug}`).then(
-                (info) => {
-                    setGame(info);
-                    if (info.suggestedVersion) setVersion(info.suggestedVersion);
-                },
-                (error: Error) => setProblem(error.message),
-            );
-        }, 300);
+        const timer = setTimeout(() => showGameLater(target, slug), 300);
         return () => clearTimeout(timer);
     }, [slug, target]);
 
     async function inspect() {
         setInspection(undefined);
         setResult(undefined);
-        const found = await call<Inspection | { error: string }>('/publisher/inspect', { dir }).catch(
-            (error: Error) => ({ error: error.message }),
-        );
+        const found = await call<Inspection | { error: string }>('/publisher/inspect', {
+            dir,
+        }).catch((error: Error) => ({ error: error.message }));
         if ('error' in found) {
             setProblem(inspectErrors[found.error] ?? found.error);
             return;
@@ -172,10 +176,12 @@ export function App() {
         }).catch((error: Error) => ({ ok: false as const, message: error.message }));
         setResult(outcome);
         setPublishing(false);
-        if (outcome.ok) setGame(undefined);
+        // the form moves on to the next version of the Game it just published
+        if (outcome.ok) await showGame(target, slug);
     }
 
-    const ready = inspection && game && engine && version && (game.exists || (titleEn && descriptionEn));
+    const ready =
+        inspection && game && engine && version && (game.exists || (titleEn && descriptionEn));
 
     return (
         <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
@@ -186,7 +192,10 @@ export function App() {
                         id="target"
                         className={input}
                         value={target}
-                        onChange={(event) => setTarget(event.target.value)}
+                        onChange={(event) => {
+                            setProblem(undefined);
+                            setTarget(event.target.value);
+                        }}
                     >
                         {options?.targets.map((option) => (
                             <option key={option.name} value={option.name}>
@@ -198,7 +207,10 @@ export function App() {
             </header>
 
             {problem && (
-                <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">
+                <p
+                    role="alert"
+                    className="rounded-md border border-destructive p-3 text-destructive"
+                >
                     {problem}
                 </p>
             )}
@@ -312,7 +324,9 @@ export function App() {
                                         key={control}
                                         label={controlLabels[control] ?? control}
                                         checked={controls.includes(control)}
-                                        onChange={(on) => setControls(toggled(controls, control, on))}
+                                        onChange={(on) =>
+                                            setControls(toggled(controls, control, on))
+                                        }
                                     />
                                 ))}
                             </Choices>
@@ -327,7 +341,10 @@ export function App() {
                                         onChange={(event) => setLanguages(event.target.value)}
                                     />
                                 </Field>
-                                <Field label="Proporcje ramki (szerokość : wysokość)" id="aspect-width">
+                                <Field
+                                    label="Proporcje ramki (szerokość : wysokość)"
+                                    id="aspect-width"
+                                >
                                     <div className="flex items-center gap-2">
                                         <input
                                             id="aspect-width"
@@ -336,7 +353,10 @@ export function App() {
                                             className={input}
                                             value={aspect.width}
                                             onChange={(event) =>
-                                                setAspect({ ...aspect, width: Number(event.target.value) })
+                                                setAspect({
+                                                    ...aspect,
+                                                    width: Number(event.target.value),
+                                                })
                                             }
                                         />
                                         :
@@ -347,7 +367,10 @@ export function App() {
                                             className={input}
                                             value={aspect.height}
                                             onChange={(event) =>
-                                                setAspect({ ...aspect, height: Number(event.target.value) })
+                                                setAspect({
+                                                    ...aspect,
+                                                    height: Number(event.target.value),
+                                                })
                                             }
                                         />
                                     </div>
@@ -418,11 +441,21 @@ export function App() {
                     {result.ok ? (
                         <>
                             Opublikowane: wersja {result.game.currentBuild.version}.{' '}
-                            <a className="underline" href={result.hubUrl} target="_blank" rel="noreferrer">
+                            <a
+                                className="underline"
+                                href={result.hubUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
                                 Strona Gry
                             </a>
                             ,{' '}
-                            <a className="underline" href={result.playUrl} target="_blank" rel="noreferrer">
+                            <a
+                                className="underline"
+                                href={result.playUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
                                 Game Build na play.
                             </a>
                         </>

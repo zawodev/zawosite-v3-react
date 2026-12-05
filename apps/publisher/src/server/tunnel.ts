@@ -10,7 +10,16 @@ export function sshTunnel(host: string, remotePort: number) {
         const port = await freePort();
         child = spawn(
             'ssh',
-            ['-N', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-L', `${port}:127.0.0.1:${remotePort}`, host],
+            [
+                '-N',
+                '-o',
+                'BatchMode=yes',
+                '-o',
+                'ExitOnForwardFailure=yes',
+                '-L',
+                `${port}:127.0.0.1:${remotePort}`,
+                host,
+            ],
             { stdio: ['ignore', 'ignore', 'pipe'] },
         );
         let stderr = '';
