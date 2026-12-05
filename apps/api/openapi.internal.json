@@ -146,6 +146,16 @@
                 },
                 "required": ["name"]
             },
+            "NewThumbnailInput": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}\\.webp$"
+                    }
+                },
+                "required": ["file"]
+            },
             "Bilingual": {
                 "type": "object",
                 "properties": {
@@ -675,6 +685,82 @@
                                         "code": {
                                             "type": "string",
                                             "enum": ["TAG_ALREADY_EXISTS"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/games/{slug}/thumbnail": {
+            "put": {
+                "operationId": "setThumbnail",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewThumbnailInput"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        },
+                        "in": "path",
+                        "name": "slug",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["THUMBNAIL_FILE_MISSING"]
                                         }
                                     },
                                     "required": ["code"],

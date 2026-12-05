@@ -107,6 +107,15 @@ export function gamesRepository(prisma: PrismaClient) {
             return (await prisma.gameBuild.count({ where: { id } })) > 0;
         },
 
+        // returns the file of the thumbnail it replaced, if any
+        async setThumbnail(slug: string, file: string): Promise<string | null> {
+            return prisma.$transaction(async (tx) => {
+                const { thumbnail } = await tx.game.findUniqueOrThrow({ where: { slug } });
+                await tx.game.update({ where: { slug }, data: { thumbnail: file } });
+                return thumbnail;
+            });
+        },
+
         async versionTaken(slug: string, version: string): Promise<boolean> {
             return (await prisma.gameBuild.count({ where: { gameSlug: slug, version } })) > 0;
         },
@@ -145,7 +154,7 @@ function toSummary(game: GameSummaryRow): GameSummary {
         slug: game.slug,
         title: { en: game.titleEn, pl: game.titlePl },
         inDevelopment: game.inDevelopment,
-        thumbnail: game.thumbnail,
+        thumbnail: game.thumbnail && `/thumbnails/${game.slug}/${game.thumbnail}`,
         featuredPosition: game.featuredPosition,
         tags: game.tags.map(toTag),
         currentBuild: toBuildSummary(game.currentBuild!),

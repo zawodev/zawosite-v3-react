@@ -89,6 +89,11 @@ export interface NewTagInput {
     name: BilingualTextInput;
 }
 
+export interface NewThumbnailInput {
+    /** @pattern ^[0-9a-f]{64}\.webp$ */
+    file: string;
+}
+
 export interface Bilingual {
     en: string;
     /** @nullable */
@@ -282,6 +287,26 @@ export const CreateTag409Code = {
 
 export type CreateTag409 = {
     code: CreateTag409Code;
+};
+
+export type SetThumbnail404Code = (typeof SetThumbnail404Code)[keyof typeof SetThumbnail404Code];
+
+export const SetThumbnail404Code = {
+    GAME_NOT_FOUND: 'GAME_NOT_FOUND',
+} as const;
+
+export type SetThumbnail404 = {
+    code: SetThumbnail404Code;
+};
+
+export type SetThumbnail422Code = (typeof SetThumbnail422Code)[keyof typeof SetThumbnail422Code];
+
+export const SetThumbnail422Code = {
+    THUMBNAIL_FILE_MISSING: 'THUMBNAIL_FILE_MISSING',
+} as const;
+
+export type SetThumbnail422 = {
+    code: SetThumbnail422Code;
 };
 
 const getHeaders = (
@@ -553,5 +578,46 @@ export const createTag = async (
         method: 'POST',
         headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
         body: JSON.stringify(newTagInput),
+    });
+};
+
+export type setThumbnailResponse200 = {
+    data: GameDetail;
+    status: 200;
+};
+
+export type setThumbnailResponse404 = {
+    data: SetThumbnail404;
+    status: 404;
+};
+
+export type setThumbnailResponse422 = {
+    data: SetThumbnail422;
+    status: 422;
+};
+
+export type setThumbnailResponseSuccess = setThumbnailResponse200 & {
+    headers: Headers;
+};
+export type setThumbnailResponseError = (setThumbnailResponse404 | setThumbnailResponse422) & {
+    headers: Headers;
+};
+
+export type setThumbnailResponse = setThumbnailResponseSuccess | setThumbnailResponseError;
+
+export const getSetThumbnailUrl = (slug: string) => {
+    return `/internal/games/${slug}/thumbnail`;
+};
+
+export const setThumbnail = async (
+    slug: string,
+    newThumbnailInput: NewThumbnailInput,
+    options?: Parameters<typeof hubFetch>[1],
+): Promise<setThumbnailResponse> => {
+    return hubFetch<setThumbnailResponse>(getSetThumbnailUrl(slug), {
+        ...options,
+        method: 'PUT',
+        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+        body: JSON.stringify(newThumbnailInput),
     });
 };

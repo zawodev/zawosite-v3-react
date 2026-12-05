@@ -4,7 +4,15 @@ import type { PrismaClient } from '../../db.ts';
 import { errorSchema } from '../../shared/errors.ts';
 import { gameBuildFiles } from './game-build-files.ts';
 import { gamesRepository } from './games.repository.ts';
-import { GameDetail, NewGame, NewGameBuild, NewTag, Slug, Tag } from './games.schemas.ts';
+import {
+    GameDetail,
+    NewGame,
+    NewGameBuild,
+    NewTag,
+    NewThumbnail,
+    Slug,
+    Tag,
+} from './games.schemas.ts';
 
 // the publisher's routes, on the internal port only (ADR-0009); for Publishing it copies the files first, then calls these
 export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
@@ -112,6 +120,47 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                 return reply.code(409).send({ code: 'TAG_ALREADY_EXISTS' });
             }
             return reply.code(201).send(await games.createTag(request.body));
+        },
+    );
+
+    // one thumbnail per Game, cropped to 16:9 in the publisher, which copies the file first
+    app.put(
+        '/games/:slug/thumbnail',
+        {
+            schema: {
+                operationId: 'setThumbnail',
+                tags: ['games'],
+                params: z.object({ slug: Slug }),
+                body: NewThumbnail,
+                response: {
+                    200: GameDetail,
+                    404: errorSchema('GAME_NOT_FOUND'),
+                    422: errorSchema('THUMBNAIL_FILE_MISSING'),
+                },
+            },
+        },
+        async (request, reply) => {
+            const { slug } = request.params;
+            const { file } = request.body;
+            if (!(await games.exists(slug))) {
+                return reply.code(404).send({ code: 'GAME_NOT_FOUND' });
+            }
+            if (!(await files.thumbnailExists(slug, file))) {
+                return reply.code(422).send({ code: 'THUMBNAIL_FILE_MISSING' });
+            }
+
+            const replaced = await games.setThumbnail(slug, file);
+            if (replaced && replaced !== file) {
+                await files
+                    .removeThumbnail(slug, replaced)
+                    .catch((error: unknown) =>
+                        request.log.warn(
+                            { err: error, slug, replaced },
+                            'previous thumbnail stayed',
+                        ),
+                    );
+            }
+            return (await games.find(slug))!;
         },
     );
 };
