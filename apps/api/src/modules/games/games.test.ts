@@ -60,6 +60,11 @@ describe('games', () => {
         });
     }
 
+    async function tagNamed(en: string) {
+        const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+        return tags.find((tag: { name: { en: string } }) => tag.name.en === en);
+    }
+
     function publishBuild(slug: string, build: Record<string, unknown>) {
         return hub.internal.inject({
             method: 'POST',
@@ -583,11 +588,6 @@ describe('games', () => {
     });
 
     describe('PUT /internal/tags/:id', () => {
-        async function tagNamed(en: string) {
-            const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
-            return tags.find((tag: { name: { en: string } }) => tag.name.en === en);
-        }
-
         it('renames a Tag in both languages', async () => {
             await publishGame(hub.prisma, {
                 slug: 'renamed-tag-game',
