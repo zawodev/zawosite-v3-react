@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
-import type { GameBuildInput, GameDetail, GameSummary, NewGame } from './games.schemas.ts';
+import type { GameBuildInput, GameDetail, GameSummary, NewGame, Tag } from './games.schemas.ts';
 
 const summaryInclude = {
     currentBuild: true,
@@ -16,6 +16,7 @@ const detailInclude = {
 type GameSummaryRow = Prisma.GameGetPayload<{ include: typeof summaryInclude }>;
 type GameDetailRow = Prisma.GameGetPayload<{ include: typeof detailInclude }>;
 type GameBuildRecord = GameDetailRow['builds'][number];
+type TagRow = GameSummaryRow['tags'][number];
 
 // a Game is listed once it has a current Game Build, which Publishing gives it in the same step
 const listed = { currentBuildId: { not: null } } satisfies Prisma.GameWhereInput;
@@ -37,6 +38,11 @@ export function gamesRepository(prisma: PrismaClient) {
                 include: detailInclude,
             });
             return game && toDetail(game);
+        },
+
+        async listTags(): Promise<Tag[]> {
+            const tags = await prisma.tag.findMany({ orderBy: [{ nameEn: 'asc' }, { id: 'asc' }] });
+            return tags.map(toTag);
         },
 
         async exists(slug: string): Promise<boolean> {
@@ -77,6 +83,10 @@ export function gamesRepository(prisma: PrismaClient) {
     };
 }
 
+function toTag(tag: TagRow): Tag {
+    return { id: tag.id, name: { en: tag.nameEn, pl: tag.namePl } };
+}
+
 function buildData(build: GameBuildInput) {
     return {
         id: build.id,
@@ -93,7 +103,7 @@ function toSummary(game: GameSummaryRow): GameSummary {
         inDevelopment: game.inDevelopment,
         thumbnail: game.thumbnail,
         featuredPosition: game.featuredPosition,
-        tags: game.tags.map((tag) => ({ id: tag.id, name: { en: tag.nameEn, pl: tag.namePl } })),
+        tags: game.tags.map(toTag),
         currentBuild: toBuildSummary(game.currentBuild!),
     };
 }

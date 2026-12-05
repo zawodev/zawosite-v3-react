@@ -25,6 +25,8 @@ export const Tag = z
     })
     .meta({ id: 'Tag' });
 
+export type Tag = z.infer<typeof Tag>;
+
 export const GameSummary = z
     .object({
         slug: z.string(),
