@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
-import type { GameDetail, GameSummary } from './games.schemas.ts';
+import type { GameBuildInput, GameDetail, GameSummary, NewGame } from './games.schemas.ts';
 
 const summaryInclude = {
     currentBuild: true,
@@ -38,6 +38,51 @@ export function gamesRepository(prisma: PrismaClient) {
             });
             return game && toDetail(game);
         },
+
+        async exists(slug: string): Promise<boolean> {
+            return (await prisma.game.count({ where: { slug } })) > 0;
+        },
+
+        async tagsExist(ids: number[]): Promise<boolean> {
+            const unique = [...new Set(ids)];
+            return (await prisma.tag.count({ where: { id: { in: unique } } })) === unique.length;
+        },
+
+        // a Game is listed only once it has a current Game Build, so both are written in one transaction
+        async create(game: NewGame): Promise<GameDetail> {
+            await prisma.$transaction(async (tx) => {
+                await tx.game.create({
+                    data: {
+                        slug: game.slug,
+                        titleEn: game.title.en,
+                        titlePl: game.title.pl,
+                        descriptionEn: game.description.en,
+                        descriptionPl: game.description.pl,
+                        inDevelopment: game.inDevelopment,
+                        aspectWidth: game.aspectRatio.width,
+                        aspectHeight: game.aspectRatio.height,
+                        controls: game.controls,
+                        languages: game.languages,
+                        tags: { connect: game.tagIds.map((id) => ({ id })) },
+                        builds: { create: buildData(game.build) },
+                    },
+                });
+                await tx.game.update({
+                    where: { slug: game.slug },
+                    data: { currentBuildId: game.build.id },
+                });
+            });
+            return (await this.find(game.slug))!;
+        },
+    };
+}
+
+function buildData(build: GameBuildInput) {
+    return {
+        id: build.id,
+        version: build.version,
+        engine: build.engine,
+        engineVersion: build.engineVersion,
     };
 }
 

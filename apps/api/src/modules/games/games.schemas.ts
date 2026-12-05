@@ -58,3 +58,45 @@ export const GameDetail = GameSummary.extend({
 }).meta({ id: 'GameDetail' });
 
 export type GameDetail = z.infer<typeof GameDetail>;
+
+// edge serves a Game Build only under a slug of this shape (infra/nginx/templates/hub.conf.template)
+export const Slug = z
+    .string()
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+// what a client sends: English must say something, and a Polish version is null rather than empty
+export const BilingualInput = z
+    .object({
+        en: z.string().trim().min(1),
+        pl: z.string().trim().min(1).nullable(),
+    })
+    .meta({ id: 'BilingualInput' });
+
+export const GameBuildInput = z
+    .object({
+        // the directory the publisher copied the files into, under the Game's slug; edge matches it in lowercase
+        id: z.uuid().regex(/^[0-9a-f-]+$/),
+        version: z.string().max(32).regex(/^\S+$/),
+        engine: Engine,
+        engineVersion: z.string().max(32).regex(/^\S+$/).nullable(),
+    })
+    .meta({ id: 'GameBuildInput' });
+
+export type GameBuildInput = z.infer<typeof GameBuildInput>;
+
+export const NewGame = z
+    .object({
+        slug: Slug,
+        title: BilingualInput,
+        description: BilingualInput,
+        inDevelopment: z.boolean(),
+        aspectRatio: AspectRatio,
+        tagIds: z.array(z.int()),
+        controls: z.array(Control),
+        languages: z.array(GameLanguage),
+        build: GameBuildInput,
+    })
+    .meta({ id: 'NewGame' });
+
+export type NewGame = z.infer<typeof NewGame>;
