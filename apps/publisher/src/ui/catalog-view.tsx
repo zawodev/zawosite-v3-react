@@ -355,15 +355,15 @@ function TagRow({
     }
 
     return (
-        <li className="flex flex-wrap items-center gap-2">
+        <li className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
             <input
-                className={`${input} w-48`}
+                className={input}
                 aria-label={`Angielska nazwa Tagu ${tag.name.en}`}
                 value={en}
                 onChange={(event) => setEn(event.target.value)}
             />
             <input
-                className={`${input} w-48`}
+                className={input}
                 aria-label={`Polska nazwa Tagu ${tag.name.en}`}
                 placeholder="polska nazwa (opcjonalnie)"
                 value={pl}
@@ -377,7 +377,7 @@ function TagRow({
             >
                 Zapisz
             </button>
-            {message && <span className="text-sm">{message}</span>}
+            {message && <span className="col-span-3 text-sm">{message}</span>}
         </li>
     );
 }
