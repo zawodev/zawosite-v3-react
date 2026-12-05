@@ -80,14 +80,56 @@
                 },
                 "required": ["id", "version", "engine", "engineVersion"]
             },
+            "EditableGameInput": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    },
+                    "description": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    },
+                    "inDevelopment": {
+                        "type": "boolean"
+                    },
+                    "aspectRatio": {
+                        "$ref": "#/components/schemas/AspectRatioInput"
+                    },
+                    "tagIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                        }
+                    },
+                    "controls": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ControlInput"
+                        }
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2}$"
+                        }
+                    }
+                },
+                "required": [
+                    "title",
+                    "description",
+                    "inDevelopment",
+                    "aspectRatio",
+                    "tagIds",
+                    "controls",
+                    "languages"
+                ]
+            },
             "NewGameInput": {
                 "type": "object",
                 "properties": {
-                    "slug": {
-                        "type": "string",
-                        "maxLength": 64,
-                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                    },
                     "title": {
                         "$ref": "#/components/schemas/BilingualTextInput"
                     },
@@ -121,12 +163,16 @@
                             "pattern": "^[a-z]{2}$"
                         }
                     },
+                    "slug": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
                     "build": {
                         "$ref": "#/components/schemas/NewGameBuildInput"
                     }
                 },
                 "required": [
-                    "slug",
                     "title",
                     "description",
                     "inDevelopment",
@@ -134,6 +180,7 @@
                     "tagIds",
                     "controls",
                     "languages",
+                    "slug",
                     "build"
                 ]
             },
@@ -155,6 +202,20 @@
                     }
                 },
                 "required": ["file"]
+            },
+            "FeaturedGamesInput": {
+                "type": "object",
+                "properties": {
+                    "slugs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        }
+                    }
+                },
+                "required": ["slugs"]
             },
             "Bilingual": {
                 "type": "object",
@@ -353,6 +414,21 @@
                     "languages",
                     "builds"
                 ],
+                "additionalProperties": false
+            },
+            "FeaturedGames": {
+                "type": "object",
+                "properties": {
+                    "slugs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        }
+                    }
+                },
+                "required": ["slugs"],
                 "additionalProperties": false
             }
         }
@@ -761,6 +837,204 @@
                                         "code": {
                                             "type": "string",
                                             "enum": ["THUMBNAIL_FILE_MISSING"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/games/{slug}": {
+            "put": {
+                "operationId": "updateGame",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EditableGameInput"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        },
+                        "in": "path",
+                        "name": "slug",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/tags/{id}": {
+            "put": {
+                "operationId": "renameTag",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewTagInput"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                        },
+                        "in": "path",
+                        "name": "id",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Tag"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_NOT_FOUND"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_ALREADY_EXISTS"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/featured": {
+            "put": {
+                "operationId": "setFeaturedGames",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeaturedGamesInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FeaturedGames"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["GAME_NOT_FOUND"]
                                         }
                                     },
                                     "required": ["code"],
