@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onHub } from '../api/fetch.ts';
@@ -51,12 +51,8 @@ export async function publish(target: Target, request: PublishRequest): Promise<
     try {
         const prepared = join(work, 'build');
         await prepareBuild(request.dir, prepared);
-        const thumbnail = request.thumbnail && (await prepareThumbnail(request.thumbnail, work));
-
         await target.copy(prepared, `${slug}/${id}`);
         copied = true;
-        // a thumbnail file nothing points at yet is harmless, so it is never undone
-        if (thumbnail) await target.copy(thumbnail.dir, `${slug}/thumbnails`);
 
         const build = { ...request.build, id };
         const { newGame } = request;
@@ -73,19 +69,15 @@ export async function publish(target: Target, request: PublishRequest): Promise<
             return { ok: false, code: response.data.code };
         }
 
-        let game = response.data;
-        let thumbnailCode: string | undefined;
-        if (thumbnail) {
-            const set = await onHub(apiUrl, () => setThumbnail(slug, { file: thumbnail.file }));
-            if (set.status === 200) game = set.data;
-            else thumbnailCode = set.data.code;
-        }
+        const pictured = request.thumbnail
+            ? await publishThumbnail(target, slug, request.thumbnail)
+            : { ok: true as const, game: response.data };
         return {
             ok: true,
-            game,
+            game: pictured.ok ? pictured.game : response.data,
             playUrl: `${target.playOrigin}/${slug}/${id}/`,
             hubUrl: `${target.hubOrigin}/en/games/${slug}`,
-            thumbnailCode,
+            thumbnailCode: pictured.ok ? undefined : pictured.code,
         };
     } catch (error) {
         // files the API never took would sit in the build directory unserved
@@ -96,12 +88,25 @@ export async function publish(target: Target, request: PublishRequest): Promise<
     }
 }
 
-// named by its content, as the API expects, so a new thumbnail always gets a new URL
-async function prepareThumbnail(base64: string, work: string) {
+// gives a Game the cropped WebP as its thumbnail: the file first, named by its content as the API expects, so a
+// new thumbnail always gets a new URL; a file nothing points at yet is harmless, so it is never undone
+export async function publishThumbnail(
+    target: Target,
+    slug: string,
+    base64: string,
+): Promise<{ ok: true; game: GameDetail } | { ok: false; code: string }> {
+    if (!slugPattern.test(slug)) return { ok: false, code: 'VALIDATION_FAILED' };
     const content = Buffer.from(base64, 'base64');
     const file = `${createHash('sha256').update(content).digest('hex')}.webp`;
-    const dir = join(work, 'thumbnail');
-    await mkdir(dir);
-    await writeFile(join(dir, file), content);
-    return { dir, file };
+    const dir = await mkdtemp(join(tmpdir(), 'publisher-thumbnail-'));
+    try {
+        await writeFile(join(dir, file), content);
+        await target.copy(dir, `${slug}/thumbnails`);
+        const response = await onHub(await target.apiUrl(), () => setThumbnail(slug, { file }));
+        return response.status === 200
+            ? { ok: true, game: response.data }
+            : { ok: false, code: response.data.code };
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 }

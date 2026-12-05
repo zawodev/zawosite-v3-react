@@ -108,3 +108,17 @@ export function Permanent({ children }: { children: ReactNode }) {
         </p>
     );
 }
+
+// the API's error codes, as the forms show them
+export const apiErrors: Record<string, string> = {
+    VALIDATION_FAILED:
+        'API odrzuciło dane: sprawdź slug, tytuł i opis po angielsku, wersję i proporcje.',
+    GAME_ALREADY_EXISTS: 'Gra o tym slugu już istnieje.',
+    GAME_NOT_FOUND: 'Nie ma Gry o tym slugu.',
+    GAME_BUILD_VERSION_TAKEN: 'Ta wersja tej Gry była już opublikowana.',
+    GAME_BUILD_ID_TAKEN: 'Id buildu jest zajęte. Opublikuj jeszcze raz.',
+    GAME_BUILD_FILES_MISSING: 'API nie widzi skopiowanych plików buildu.',
+    TAG_NOT_FOUND: 'Któregoś z Tagów nie ma już na liście. Odśwież stronę.',
+    TAG_ALREADY_EXISTS: 'Tag o tej angielskiej nazwie już jest na liście.',
+    THUMBNAIL_FILE_MISSING: 'API nie widzi skopiowanego pliku miniatury.',
+};

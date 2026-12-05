@@ -35,7 +35,7 @@ export function detailsForm(game: {
     description: Bilingual;
     inDevelopment: boolean;
     aspectRatio: Aspect;
-    tags: { id: number }[];
+    tags: { id: number; name: Bilingual }[];
     controls: string[];
     languages: string[];
 }): DetailsForm {
