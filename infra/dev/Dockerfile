@@ -1,5 +1,5 @@
 # Debian, not Alpine: node_modules installed here must also work on the Fedora host
-FROM node:24.23.0-trixie
+FROM node:26.13.1-trixie
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
