@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '../../test/app.ts';
 import { placeGameBuildFiles, publishGame } from './games.fixtures.ts';
@@ -258,6 +260,89 @@ describe('games', () => {
 
             expect(response.statusCode).toBe(400);
             expect(response.json()).toEqual({ code: 'VALIDATION_FAILED' });
+        });
+    });
+
+    describe('POST /internal/games/:slug/builds', () => {
+        // a Game published through the endpoint, so its current Game Build has files on disk
+        async function publishedGame(slug: string) {
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, slug);
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/games',
+                payload: {
+                    slug,
+                    title: { en: slug, pl: null },
+                    description: { en: 'About it.', pl: null },
+                    inDevelopment: true,
+                    aspectRatio: { width: 16, height: 9 },
+                    tagIds: [],
+                    controls: [],
+                    languages: [],
+                    build: { id, version: '1.0.0', engine: 'unity', engineVersion: '6000.0' },
+                },
+            });
+            expect(response.statusCode).toBe(201);
+            return id;
+        }
+
+        function publishBuild(slug: string, build: Record<string, unknown>) {
+            return hub.internal.inject({
+                method: 'POST',
+                url: `/internal/games/${slug}/builds`,
+                payload: { engine: 'unity', engineVersion: '6000.1', ...build },
+            });
+        }
+
+        it('makes the new Game Build current, keeps the previous one as a record and removes its files', async () => {
+            const previousId = await publishedGame('updated');
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'updated');
+
+            const response = await publishBuild('updated', { id, version: '1.1.0' });
+
+            expect(response.statusCode).toBe(201);
+            const game = (await hub.app.inject({ method: 'GET', url: '/api/games/updated' })).json();
+            expect(response.json()).toEqual(game);
+            expect(game.currentBuild).toMatchObject({ id, version: '1.1.0', engineVersion: '6000.1' });
+            expect(game.builds.map((b: { version: string }) => b.version)).toEqual(['1.1.0', '1.0.0']);
+            expect(existsSync(join(hub.gameBuildsDir, 'updated', previousId))).toBe(false);
+            expect(existsSync(join(hub.gameBuildsDir, 'updated', id, 'index.html'))).toBe(true);
+        });
+
+        it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'unknown');
+
+            const response = await publishBuild('unknown', { id, version: '1.0.0' });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+        });
+
+        it('answers GAME_BUILD_VERSION_TAKEN for a version the Game already published', async () => {
+            const currentId = await publishedGame('same-version');
+            const id = await placeGameBuildFiles(hub.gameBuildsDir, 'same-version');
+
+            const response = await publishBuild('same-version', { id, version: '1.0.0' });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_VERSION_TAKEN' });
+            expect(existsSync(join(hub.gameBuildsDir, 'same-version', currentId))).toBe(true);
+        });
+
+        it('answers GAME_BUILD_FILES_MISSING and keeps the current Game Build', async () => {
+            const currentId = await publishedGame('not-copied-update');
+
+            const response = await publishBuild('not-copied-update', {
+                id: '5f0e2d1c-3b4a-4c5d-8e6f-7a8b9c0d1e2f',
+                version: '2.0.0',
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_FILES_MISSING' });
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/not-copied-update' })
+            ).json();
+            expect(game.currentBuild.id).toBe(currentId);
         });
     });
 });

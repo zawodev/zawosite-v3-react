@@ -80,6 +80,24 @@ export function gamesRepository(prisma: PrismaClient) {
             });
             return (await this.find(game.slug))!;
         },
+
+        async versionTaken(slug: string, version: string): Promise<boolean> {
+            return (await prisma.gameBuild.count({ where: { gameSlug: slug, version } })) > 0;
+        },
+
+        // returns the id of the Game Build it replaced, whose files are no longer served
+        async publishBuild(slug: string, build: GameBuildInput): Promise<string | null> {
+            return prisma.$transaction(async (tx) => {
+                const { currentBuildId } = await tx.game.findUniqueOrThrow({ where: { slug } });
+                await tx.game.update({
+                    where: { slug },
+                    data: { builds: { create: buildData(build) } },
+                });
+                // set only to a Game Build created for this Game: the schema cannot tie the two together
+                await tx.game.update({ where: { slug }, data: { currentBuildId: build.id } });
+                return currentBuildId;
+            });
+        },
     };
 }
 
