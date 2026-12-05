@@ -1,63 +1,64 @@
 generator client {
-    provider = "prisma-client"
-    output   = "../src/generated/prisma"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 // bilingual fields: English is required, Polish is optional and falls back to English (ADR-0013)
 model Game {
-    // set once at first publish and never changed, so it is the key
-    slug             String     @id
-    titleEn          String
-    titlePl          String?
-    // Markdown
-    descriptionEn    String
-    descriptionPl    String?
-    inDevelopment    Boolean    @default(false)
-    aspectWidth      Int        @default(16)
-    aspectHeight     Int        @default(9)
-    thumbnail        String?
-    // position in the Featured Games, lowest first; null when the Game is not featured
-    featuredPosition Int?       @unique
-    // values from the Control list in src/modules/games/controls.ts
-    controls         String[]
-    // Game Languages as ISO 639-1 codes, empty for a Game without text
-    languages        String[]
-    tags             Tag[]
-    builds           GameBuild[] @relation("GameBuildHistory")
-    currentBuildId   String?    @unique @db.Uuid
-    currentBuild     GameBuild? @relation("CurrentGameBuild", fields: [currentBuildId], references: [id])
+  // set once at first publish and never changed, so it is the key
+  slug             String      @id
+  titleEn          String
+  titlePl          String?
+  // Markdown
+  descriptionEn    String
+  descriptionPl    String?
+  inDevelopment    Boolean     @default(false)
+  aspectWidth      Int         @default(16)
+  aspectHeight     Int         @default(9)
+  // the file name under <build directory>/<slug>/thumbnails/, served on the apex as /thumbnails/<slug>/<file>
+  thumbnail        String?
+  // position in the Featured Games, lowest first; null when the Game is not featured
+  featuredPosition Int?        @unique
+  // values from the Control list in src/modules/games/controls.ts
+  controls         String[]
+  // Game Languages as ISO 639-1 codes, empty for a Game without text
+  languages        String[]
+  tags             Tag[]
+  builds           GameBuild[] @relation("GameBuildHistory")
+  currentBuildId   String?     @unique @db.Uuid
+  currentBuild     GameBuild?  @relation("CurrentGameBuild", fields: [currentBuildId], references: [id])
 }
 
 // the files of every Game Build but the current one are gone; the record stays as history
 model GameBuild {
-    // the build id in the Game Build's URL under play.<domain>
-    id            String   @id @default(uuid()) @db.Uuid
-    gameSlug      String
-    game          Game     @relation("GameBuildHistory", fields: [gameSlug], references: [slug])
-    version       String
-    engine        Engine
-    engineVersion String?
-    publishedAt   DateTime @default(now())
-    currentOf     Game?    @relation("CurrentGameBuild")
+  // the build id in the Game Build's URL under play.<domain>
+  id            String   @id @default(uuid()) @db.Uuid
+  gameSlug      String
+  game          Game     @relation("GameBuildHistory", fields: [gameSlug], references: [slug])
+  version       String
+  engine        Engine
+  engineVersion String?
+  publishedAt   DateTime @default(now())
+  currentOf     Game?    @relation("CurrentGameBuild")
 
-    @@unique([gameSlug, version])
+  @@unique([gameSlug, version])
 }
 
 // Games module
 enum Engine {
-    godot
-    unity
-    phaser
+  godot
+  unity
+  phaser
 }
 
 // Games module
 model Tag {
-    id     Int     @id @default(autoincrement())
-    nameEn String  @unique
-    namePl String?
-    games  Game[]
+  id     Int     @id @default(autoincrement())
+  nameEn String  @unique
+  namePl String?
+  games  Game[]
 }

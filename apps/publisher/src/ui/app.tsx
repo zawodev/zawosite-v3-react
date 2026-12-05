@@ -13,6 +13,7 @@ import {
     toggled,
 } from './parts.tsx';
 import { TagPicker, type Tag } from './tag-picker.tsx';
+import { ThumbnailEditor } from './thumbnail-editor.tsx';
 
 interface Options {
     targets: { name: string; label: string }[];
@@ -34,7 +35,13 @@ interface GameInfo {
 }
 
 type Result =
-    | { ok: true; playUrl: string; hubUrl: string; game: { currentBuild: { version: string } } }
+    | {
+          ok: true;
+          playUrl: string;
+          hubUrl: string;
+          game: { currentBuild: { version: string } };
+          thumbnailCode?: string;
+      }
     | { ok: false; code: string }
     | { ok: false; message: string };
 
@@ -92,6 +99,7 @@ export function App() {
     const [inDevelopment, setInDevelopment] = useState(true);
     const [aspect, setAspect] = useState({ width: 16, height: 9 });
     const [customAspect, setCustomAspect] = useState(false);
+    const [thumbnail, setThumbnail] = useState<string | null>(null);
 
     const [engine, setEngine] = useState('');
     const [engineVersion, setEngineVersion] = useState('');
@@ -166,6 +174,7 @@ export function App() {
             slug,
             newGame,
             build: { version, engine, engineVersion: engineVersion.trim() || null },
+            thumbnail,
         }).catch((error: Error) => ({ ok: false as const, message: error.message }));
         setResult(outcome);
         setPublishing(false);
@@ -345,6 +354,18 @@ export function App() {
                             />
                         </>
                     )}
+
+                    {game && (
+                        <>
+                            {game.exists && (
+                                <p className="text-sm text-muted-foreground">
+                                    Miniatura jest opcjonalna: wybierz obrazek tylko, jeśli chcesz
+                                    zmienić obecną.
+                                </p>
+                            )}
+                            <ThumbnailEditor onChange={setThumbnail} />
+                        </>
+                    )}
                 </Section>
             )}
 
@@ -424,6 +445,12 @@ export function App() {
                             >
                                 Game Build na play.
                             </a>
+                            {result.thumbnailCode && (
+                                <span className="block text-destructive">
+                                    Miniatura nie weszła ({result.thumbnailCode}). Game Build jest
+                                    już opublikowany; spróbuj miniatury jeszcze raz przy edycji Gry.
+                                </span>
+                            )}
                         </>
                     ) : 'code' in result ? (
                         (errorMessages[result.code] ?? result.code)

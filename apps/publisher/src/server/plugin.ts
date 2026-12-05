@@ -22,6 +22,7 @@ const PublishBody = z.object({
     build: z.custom<Parameters<typeof publish>[1]['build']>(
         (value) => typeof value === 'object' && value !== null,
     ),
+    thumbnail: z.base64().nullable(),
 });
 
 // the publisher's own backend: the form calls these, and they reach the disk, rsync, ssh and the Hub's API

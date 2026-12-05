@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '../../test/app.ts';
-import { placeGameBuildFiles, publishGame } from './games.fixtures.ts';
+import { placeGameBuildFiles, placeThumbnailFile, publishGame } from './games.fixtures.ts';
 
 describe('games', () => {
     let hub: TestApp;
@@ -52,6 +52,14 @@ describe('games', () => {
         return id;
     }
 
+    function setThumbnail(slug: string, file: string) {
+        return hub.internal.inject({
+            method: 'PUT',
+            url: `/internal/games/${slug}/thumbnail`,
+            payload: { file },
+        });
+    }
+
     function publishBuild(slug: string, build: Record<string, unknown>) {
         return hub.internal.inject({
             method: 'POST',
@@ -85,7 +93,7 @@ describe('games', () => {
                 descriptionPl: 'Gra **odważna**.',
                 inDevelopment: true,
                 aspectRatio: { width: 4, height: 3 },
-                thumbnail: '/thumbnails/detailed.webp',
+                thumbnail: '3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f.webp',
                 featuredPosition: 1,
                 controls: ['wasd', 'mouse'],
                 languages: ['pl', 'en'],
@@ -111,7 +119,8 @@ describe('games', () => {
                 description: { en: 'A **bold** game.', pl: 'Gra **odważna**.' },
                 inDevelopment: true,
                 aspectRatio: { width: 4, height: 3 },
-                thumbnail: '/thumbnails/detailed.webp',
+                thumbnail:
+                    '/thumbnails/detailed/3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f.webp',
                 featuredPosition: 1,
                 controls: ['wasd', 'mouse'],
                 languages: ['pl', 'en'],
@@ -416,6 +425,77 @@ describe('games', () => {
                 await hub.app.inject({ method: 'GET', url: '/api/games/not-copied-update' })
             ).json();
             expect(game.currentBuild.id).toBe(currentId);
+        });
+    });
+
+    describe('PUT /internal/games/:slug/thumbnail', () => {
+        it('gives the Game a thumbnail served under a path that names its content', async () => {
+            await publishedGame('pictured');
+            const file = await placeThumbnailFile(hub.gameBuildsDir, 'pictured', 'a');
+
+            const response = await setThumbnail('pictured', file);
+
+            expect(response.statusCode).toBe(200);
+            const expected = `/thumbnails/pictured/${'a'.repeat(64)}.webp`;
+            expect(response.json().thumbnail).toBe(expected);
+            const games = (await hub.app.inject({ method: 'GET', url: '/api/games' })).json();
+            expect(games.find((game: { slug: string }) => game.slug === 'pictured').thumbnail).toBe(
+                expected,
+            );
+        });
+
+        it('removes the file of the thumbnail it replaces', async () => {
+            await publishedGame('repictured');
+            const first = await placeThumbnailFile(hub.gameBuildsDir, 'repictured', 'b');
+            await setThumbnail('repictured', first);
+            const second = await placeThumbnailFile(hub.gameBuildsDir, 'repictured', 'c');
+
+            const response = await setThumbnail('repictured', second);
+
+            expect(response.json().thumbnail).toBe(`/thumbnails/repictured/${'c'.repeat(64)}.webp`);
+            const dir = join(hub.gameBuildsDir, 'repictured', 'thumbnails');
+            expect(existsSync(join(dir, first))).toBe(false);
+            expect(existsSync(join(dir, second))).toBe(true);
+        });
+
+        it('keeps the file when the same thumbnail is set again', async () => {
+            await publishedGame('same-picture');
+            const file = await placeThumbnailFile(hub.gameBuildsDir, 'same-picture', 'd');
+            await setThumbnail('same-picture', file);
+
+            const response = await setThumbnail('same-picture', file);
+
+            expect(response.statusCode).toBe(200);
+            expect(existsSync(join(hub.gameBuildsDir, 'same-picture', 'thumbnails', file))).toBe(
+                true,
+            );
+        });
+
+        it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
+            const file = await placeThumbnailFile(hub.gameBuildsDir, 'no-game', 'e');
+
+            const response = await setThumbnail('no-game', file);
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+        });
+
+        it('answers THUMBNAIL_FILE_MISSING when the file was not copied first', async () => {
+            await publishedGame('no-picture');
+
+            const response = await setThumbnail('no-picture', `${'f'.repeat(64)}.webp`);
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'THUMBNAIL_FILE_MISSING' });
+        });
+
+        it('answers VALIDATION_FAILED for a file name that is not a content hash', async () => {
+            await publishedGame('bad-picture');
+
+            const response = await setThumbnail('bad-picture', '../../etc/passwd');
+
+            expect(response.statusCode).toBe(400);
+            expect(response.json()).toEqual({ code: 'VALIDATION_FAILED' });
         });
     });
 });

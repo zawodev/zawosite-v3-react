@@ -109,3 +109,8 @@ export type NewGame = z.infer<typeof NewGame>;
 export const NewTag = z.object({ name: BilingualText }).meta({ id: 'NewTag' });
 
 export type NewTag = z.infer<typeof NewTag>;
+
+// named by the SHA-256 of its content, so a new thumbnail gets a new URL and caches never show the old one
+export const ThumbnailFile = z.string().regex(/^[0-9a-f]{64}\.webp$/);
+
+export const NewThumbnail = z.object({ file: ThumbnailFile }).meta({ id: 'NewThumbnail' });

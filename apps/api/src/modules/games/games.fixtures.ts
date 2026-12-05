@@ -83,3 +83,13 @@ export async function placeGameBuildFiles(gameBuildsDir: string, slug: string) {
     await writeFile(join(dir, 'index.html'), `<title>${slug}</title>\n`);
     return id;
 }
+
+// puts a thumbnail where the publisher copies it, named the way it names one, and returns the file name;
+// the digit fills the name so each test can tell its files apart
+export async function placeThumbnailFile(gameBuildsDir: string, slug: string, digit: string) {
+    const file = `${digit.repeat(64)}.webp`;
+    const dir = join(gameBuildsDir, slug, 'thumbnails');
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, file), 'webp');
+    return file;
+}

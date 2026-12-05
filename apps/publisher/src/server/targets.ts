@@ -10,8 +10,8 @@ export interface Target {
     hubOrigin: string;
     playOrigin: string;
     apiUrl(): Promise<string>;
-    // puts a prepared build into the build directory as <slug>/<id>/
-    copy(prepared: string, slug: string, id: string): Promise<void>;
+    // puts the contents of a prepared folder into the build directory under destination, such as <slug>/<id>
+    copy(prepared: string, destination: string): Promise<void>;
     // undoes copy when the API refuses the Game Build
     remove(slug: string, id: string): Promise<void>;
 }
@@ -46,8 +46,8 @@ function devTarget({ repoRoot, gameBuildsDir = 'game-builds' }: TargetSettings):
         hubOrigin: 'http://localhost',
         playOrigin: 'http://play.localhost',
         apiUrl: async () => `http://127.0.0.1:${internalPort}`,
-        copy: (prepared, slug, id) =>
-            run('rsync', [...rsyncArgs, `${prepared}/`, `${join(buildsDir, slug, id)}/`]),
+        copy: (prepared, destination) =>
+            run('rsync', [...rsyncArgs, `${prepared}/`, `${join(buildsDir, destination)}/`]),
         remove: (slug, id) => rm(join(buildsDir, slug, id), { recursive: true, force: true }),
     };
 }
@@ -62,12 +62,12 @@ function serverTarget(host: string, settings: TargetSettings): Target {
         hubOrigin: `https://${domain}`,
         playOrigin: `https://play.${domain}`,
         apiUrl: async () => `http://127.0.0.1:${await tunnel.port()}`,
-        copy: (prepared, slug, id) =>
+        copy: (prepared, destination) =>
             run('rsync', [
                 ...rsyncArgs,
                 '--rsh=ssh',
                 `${prepared}/`,
-                `${host}:${remoteDir}/${slug}/${id}/`,
+                `${host}:${remoteDir}/${destination}/`,
             ]),
         // slug and id are checked before anything is copied, so neither can reach outside the directory
         remove: (slug, id) => run('ssh', [host, 'rm', '-rf', '--', `'${remoteDir}/${slug}/${id}'`]),
