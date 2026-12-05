@@ -18,7 +18,7 @@ Needs Node 24 with corepack (`corepack enable`) and Docker.
 pnpm dev
 ```
 
-This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. `migrate` also seeds a few sample Games. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`). Game Builds are served on http://play.localhost/<game>/<build-id>/ from the build directory, which in dev is the e2e fixture in `e2e/fixtures/game-builds` unless `GAME_BUILDS_DIR` points elsewhere.
+This installs dependencies on the host, then starts `postgres`, `migrate`, `api`, `web` and `edge` with hot reload. `migrate` also seeds a few sample Games. The Hub answers on http://localhost, the API on http://localhost/api/health, and PostgreSQL on `127.0.0.1:5432` (`hub` / `hub`). Game Builds are served on http://play.localhost/<game>/<build-id>/ from the build directory, `game-builds/` unless `GAME_BUILDS_DIR` points elsewhere; `migrate` copies the e2e fixture Game Build into it. The internal API port, for the publisher, is `127.0.0.1:4001`.
 
 Without Node on the host, `docker compose -f docker-compose.dev.yml up --build` works too: its `deps` service installs dependencies when `node_modules` is missing.
 

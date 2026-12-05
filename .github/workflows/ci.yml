@@ -53,8 +53,10 @@ jobs:
                   HUB_VERSION=ci
                   POSTGRES_PASSWORD=ci
                   TUNNEL_TOKEN=unused
-                  GAME_BUILDS_DIR=./e2e/fixtures/game-builds
+                  GAME_BUILDS_DIR=./game-builds
                   EOF
+            # a build directory the API may write, holding the fixture Game Build the suite expects
+            - run: mkdir game-builds && cp -r e2e/fixtures/game-builds/. game-builds/
             - run: docker compose build
             # deploying the images built above exercises deploy.sh as the server runs it
             - run: ./deploy.sh ci

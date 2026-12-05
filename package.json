@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "pnpm install && docker compose -f docker-compose.dev.yml up --build",
+        "dev": "pnpm install && mkdir -p game-builds && docker compose -f docker-compose.dev.yml up --build",
         "test": "pnpm --recursive --if-present --filter '!e2e' test",
         "test:e2e": "pnpm --filter e2e test",
         "typecheck": "pnpm --recursive --if-present typecheck",

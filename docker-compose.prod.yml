@@ -59,6 +59,9 @@ services:
         # the internal port for the publisher and Game Servers, reachable from the server alone (ADR-0009)
         ports:
             - 127.0.0.1:4001:4001
+        # Publishing checks a Game Build's files and removes the replaced ones
+        volumes:
+            - ${GAME_BUILDS_DIR:?set GAME_BUILDS_DIR in .env}:/srv/game-builds:z
         networks:
             - default
             - games
