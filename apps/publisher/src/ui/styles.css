@@ -1,4 +1,5 @@
-/* the Hub's own tokens and themes, so the publisher looks like the site it publishes to */
+/* the Hub's own tokens and themes, so the publisher looks like the site it publishes to; the workspace
+   dependency on web in package.json installs what that stylesheet imports */
 @import '../../../web/src/app/globals.css';
 @source '..';
 
