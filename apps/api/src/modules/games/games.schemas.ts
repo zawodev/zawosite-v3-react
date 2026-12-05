@@ -90,9 +90,9 @@ export const NewGameBuild = z
 
 export type NewGameBuild = z.infer<typeof NewGameBuild>;
 
-export const NewGame = z
+// everything about a Game the owner can change after publishing it: all but the slug and the Game Builds
+export const EditableGame = z
     .object({
-        slug: Slug,
         title: BilingualText,
         description: BilingualText,
         inDevelopment: z.boolean(),
@@ -100,9 +100,15 @@ export const NewGame = z
         tagIds: z.array(z.int()),
         controls: z.array(Control),
         languages: z.array(GameLanguage),
-        build: NewGameBuild,
     })
-    .meta({ id: 'NewGame' });
+    .meta({ id: 'EditableGame' });
+
+export type EditableGame = z.infer<typeof EditableGame>;
+
+export const NewGame = EditableGame.extend({
+    slug: Slug,
+    build: NewGameBuild,
+}).meta({ id: 'NewGame' });
 
 export type NewGame = z.infer<typeof NewGame>;
 
@@ -114,3 +120,12 @@ export type NewTag = z.infer<typeof NewTag>;
 export const ThumbnailFile = z.string().regex(/^[0-9a-f]{64}\.webp$/);
 
 export const NewThumbnail = z.object({ file: ThumbnailFile }).meta({ id: 'NewThumbnail' });
+
+// the Featured Games, first first; every Game left out is not featured
+export const FeaturedGames = z
+    .object({
+        slugs: z.array(Slug).refine((slugs) => new Set(slugs).size === slugs.length, {
+            message: 'a Game is listed twice',
+        }),
+    })
+    .meta({ id: 'FeaturedGames' });

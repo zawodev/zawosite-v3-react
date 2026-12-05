@@ -5,7 +5,9 @@ import { errorSchema } from '../../shared/errors.ts';
 import { gameBuildFiles } from './game-build-files.ts';
 import { gamesRepository } from './games.repository.ts';
 import {
+    FeaturedGames,
     GameDetail,
+    EditableGame,
     NewGame,
     NewGameBuild,
     NewTag,
@@ -161,6 +163,79 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                     );
             }
             return (await games.find(slug))!;
+        },
+    );
+
+    app.put(
+        '/games/:slug',
+        {
+            schema: {
+                operationId: 'updateGame',
+                tags: ['games'],
+                params: z.object({ slug: Slug }),
+                body: EditableGame,
+                response: {
+                    200: GameDetail,
+                    404: errorSchema('GAME_NOT_FOUND'),
+                    422: errorSchema('TAG_NOT_FOUND'),
+                },
+            },
+        },
+        async (request, reply) => {
+            const { slug } = request.params;
+            if (!(await games.exists(slug))) {
+                return reply.code(404).send({ code: 'GAME_NOT_FOUND' });
+            }
+            if (!(await games.tagsExist(request.body.tagIds))) {
+                return reply.code(422).send({ code: 'TAG_NOT_FOUND' });
+            }
+            return games.updateDetails(slug, request.body);
+        },
+    );
+
+    app.put(
+        '/tags/:id',
+        {
+            schema: {
+                operationId: 'renameTag',
+                tags: ['games'],
+                params: z.object({ id: z.coerce.number().int() }),
+                body: NewTag,
+                response: {
+                    200: Tag,
+                    404: errorSchema('TAG_NOT_FOUND'),
+                    409: errorSchema('TAG_ALREADY_EXISTS'),
+                },
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            if (await games.tagNamed(request.body.name.en, id)) {
+                return reply.code(409).send({ code: 'TAG_ALREADY_EXISTS' });
+            }
+            const tag = await games.renameTag(id, request.body.name);
+            if (!tag) return reply.code(404).send({ code: 'TAG_NOT_FOUND' });
+            return tag;
+        },
+    );
+
+    app.put(
+        '/featured',
+        {
+            schema: {
+                operationId: 'setFeaturedGames',
+                tags: ['games'],
+                body: FeaturedGames,
+                response: { 200: FeaturedGames, 422: errorSchema('GAME_NOT_FOUND') },
+            },
+        },
+        async (request, reply) => {
+            const { slugs } = request.body;
+            if (!(await games.allExist(slugs))) {
+                return reply.code(422).send({ code: 'GAME_NOT_FOUND' });
+            }
+            await games.setFeatured(slugs);
+            return { slugs };
         },
     );
 };

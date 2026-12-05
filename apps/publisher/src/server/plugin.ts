@@ -4,10 +4,20 @@ import { basename, isAbsolute, join } from 'node:path';
 import type { Plugin } from 'vite';
 import { z } from 'zod';
 import { onHub } from '../api/fetch.ts';
-import { ControlInput, createTag, EngineInput, getGame, listTags } from '../api/generated.ts';
+import {
+    ControlInput,
+    createTag,
+    EngineInput,
+    getGame,
+    listGames,
+    listTags,
+    renameTag,
+    setFeaturedGames,
+    updateGame,
+} from '../api/generated.ts';
 import { detectEngine } from './engine.ts';
 import { listFiles } from './files.ts';
-import { publish } from './publish.ts';
+import { publish, publishThumbnail } from './publish.ts';
 import { targetsFrom, type Target, type TargetSettings } from './targets.ts';
 import { suggestVersion } from './version.ts';
 
@@ -25,6 +35,18 @@ const PublishBody = z.object({
     thumbnail: z.base64().nullable(),
 });
 
+const TagName = z.object({ en: z.string(), pl: z.string().nullable() });
+
+const EditBody = z.object({
+    target: z.string(),
+    slug: z.string(),
+    // the API validates the details and answers with a code the form shows
+    details: z.custom<Parameters<typeof updateGame>[1]>(
+        (value) => typeof value === 'object' && value !== null,
+    ),
+    thumbnail: z.base64().nullable(),
+});
+
 // the publisher's own backend: the form calls these, and they reach the disk, rsync, ssh and the Hub's API
 export function publisherServer(settings: TargetSettings): Plugin {
     const targets = targetsFrom(settings);
@@ -37,7 +59,7 @@ export function publisherServer(settings: TargetSettings): Plugin {
     const routes: Record<string, (url: URL, request: IncomingMessage) => Promise<unknown>> = {
         // what the form offers: the lists come from the API's contract, so they match what it accepts
         'GET /publisher/options': async () => ({
-            targets: targets.map(({ name, label }) => ({ name, label })),
+            targets: targets.map(({ name, label, hubOrigin }) => ({ name, label, hubOrigin })),
             controls: Object.values(ControlInput),
             engines: Object.values(EngineInput),
         }),
@@ -96,6 +118,58 @@ export function publisherServer(settings: TargetSettings): Plugin {
                 createTag({ name }),
             );
             return response.status === 201 ? { tag: response.data } : { code: response.data.code };
+        },
+
+        'GET /publisher/games': async (url) => {
+            const target = targetNamed(url.searchParams.get('target'));
+            return (await onHub(await target.apiUrl(), () => listGames())).data;
+        },
+
+        'GET /publisher/game-detail': async (url) => {
+            const target = targetNamed(url.searchParams.get('target'));
+            const slug = url.searchParams.get('slug') ?? '';
+            const response = await onHub(await target.apiUrl(), () => getGame(slug));
+            return { game: response.status === 200 ? response.data : null };
+        },
+
+        // saves a Game's details, then its new thumbnail if one was cropped
+        'POST /publisher/edit': async (_url, request) => {
+            const {
+                target: name,
+                slug,
+                details,
+                thumbnail,
+            } = EditBody.parse(await readJson(request));
+            const target = targetNamed(name);
+            const response = await onHub(await target.apiUrl(), () => updateGame(slug, details));
+            if (response.status !== 200) return { ok: false, code: response.data.code };
+            if (!thumbnail) return { ok: true, game: response.data };
+            const pictured = await publishThumbnail(target, slug, thumbnail);
+            return pictured.ok
+                ? pictured
+                : { ok: true, game: response.data, thumbnailCode: pictured.code };
+        },
+
+        'POST /publisher/tags/rename': async (_url, request) => {
+            const { target, id, name } = z
+                .object({ target: z.string(), id: z.int(), name: TagName })
+                .parse(await readJson(request));
+            const response = await onHub(await targetNamed(target).apiUrl(), () =>
+                renameTag(id, { name }),
+            );
+            return response.status === 200 ? { tag: response.data } : { code: response.data.code };
+        },
+
+        'POST /publisher/featured': async (_url, request) => {
+            const { target, slugs } = z
+                .object({ target: z.string(), slugs: z.array(z.string()) })
+                .parse(await readJson(request));
+            const response = await onHub(await targetNamed(target).apiUrl(), () =>
+                setFeaturedGames({ slugs }),
+            );
+            return response.status === 200
+                ? { slugs: response.data.slugs }
+                : { code: response.data.code };
         },
 
         'POST /publisher/publish': async (_url, request) => {

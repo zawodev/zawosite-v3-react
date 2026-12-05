@@ -64,12 +64,7 @@ export interface NewGameBuildInput {
     engineVersion: string | null;
 }
 
-export interface NewGameInput {
-    /**
-     * @maxLength 64
-     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
-     */
-    slug: string;
+export interface EditableGameInput {
     title: BilingualTextInput;
     description: BilingualTextInput;
     inDevelopment: boolean;
@@ -82,6 +77,26 @@ export interface NewGameInput {
     controls: ControlInput[];
     /** @items.pattern ^[a-z]{2}$ */
     languages: string[];
+}
+
+export interface NewGameInput {
+    title: BilingualTextInput;
+    description: BilingualTextInput;
+    inDevelopment: boolean;
+    aspectRatio: AspectRatioInput;
+    /**
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+    tagIds: number[];
+    controls: ControlInput[];
+    /** @items.pattern ^[a-z]{2}$ */
+    languages: string[];
+    /**
+     * @maxLength 64
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+    slug: string;
     build: NewGameBuildInput;
 }
 
@@ -92,6 +107,14 @@ export interface NewTagInput {
 export interface NewThumbnailInput {
     /** @pattern ^[0-9a-f]{64}\.webp$ */
     file: string;
+}
+
+export interface FeaturedGamesInput {
+    /**
+     * @items.maxLength 64
+     * @items.pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+    slugs: string[];
 }
 
 export interface Bilingual {
@@ -189,6 +212,14 @@ export interface GameDetail {
     /** @items.pattern ^[a-z]{2}$ */
     languages: string[];
     builds: GameBuildSummary[];
+}
+
+export interface FeaturedGames {
+    /**
+     * @items.maxLength 64
+     * @items.pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+    slugs: string[];
 }
 
 export type GetHealth200Status = (typeof GetHealth200Status)[keyof typeof GetHealth200Status];
@@ -307,6 +338,57 @@ export const SetThumbnail422Code = {
 
 export type SetThumbnail422 = {
     code: SetThumbnail422Code;
+};
+
+export type UpdateGame404Code = (typeof UpdateGame404Code)[keyof typeof UpdateGame404Code];
+
+export const UpdateGame404Code = {
+    GAME_NOT_FOUND: 'GAME_NOT_FOUND',
+} as const;
+
+export type UpdateGame404 = {
+    code: UpdateGame404Code;
+};
+
+export type UpdateGame422Code = (typeof UpdateGame422Code)[keyof typeof UpdateGame422Code];
+
+export const UpdateGame422Code = {
+    TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+} as const;
+
+export type UpdateGame422 = {
+    code: UpdateGame422Code;
+};
+
+export type RenameTag404Code = (typeof RenameTag404Code)[keyof typeof RenameTag404Code];
+
+export const RenameTag404Code = {
+    TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+} as const;
+
+export type RenameTag404 = {
+    code: RenameTag404Code;
+};
+
+export type RenameTag409Code = (typeof RenameTag409Code)[keyof typeof RenameTag409Code];
+
+export const RenameTag409Code = {
+    TAG_ALREADY_EXISTS: 'TAG_ALREADY_EXISTS',
+} as const;
+
+export type RenameTag409 = {
+    code: RenameTag409Code;
+};
+
+export type SetFeaturedGames422Code =
+    (typeof SetFeaturedGames422Code)[keyof typeof SetFeaturedGames422Code];
+
+export const SetFeaturedGames422Code = {
+    GAME_NOT_FOUND: 'GAME_NOT_FOUND',
+} as const;
+
+export type SetFeaturedGames422 = {
+    code: SetFeaturedGames422Code;
 };
 
 const getHeaders = (
@@ -619,5 +701,123 @@ export const setThumbnail = async (
         method: 'PUT',
         headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
         body: JSON.stringify(newThumbnailInput),
+    });
+};
+
+export type updateGameResponse200 = {
+    data: GameDetail;
+    status: 200;
+};
+
+export type updateGameResponse404 = {
+    data: UpdateGame404;
+    status: 404;
+};
+
+export type updateGameResponse422 = {
+    data: UpdateGame422;
+    status: 422;
+};
+
+export type updateGameResponseSuccess = updateGameResponse200 & {
+    headers: Headers;
+};
+export type updateGameResponseError = (updateGameResponse404 | updateGameResponse422) & {
+    headers: Headers;
+};
+
+export type updateGameResponse = updateGameResponseSuccess | updateGameResponseError;
+
+export const getUpdateGameUrl = (slug: string) => {
+    return `/internal/games/${slug}`;
+};
+
+export const updateGame = async (
+    slug: string,
+    editableGameInput: EditableGameInput,
+    options?: Parameters<typeof hubFetch>[1],
+): Promise<updateGameResponse> => {
+    return hubFetch<updateGameResponse>(getUpdateGameUrl(slug), {
+        ...options,
+        method: 'PUT',
+        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+        body: JSON.stringify(editableGameInput),
+    });
+};
+
+export type renameTagResponse200 = {
+    data: Tag;
+    status: 200;
+};
+
+export type renameTagResponse404 = {
+    data: RenameTag404;
+    status: 404;
+};
+
+export type renameTagResponse409 = {
+    data: RenameTag409;
+    status: 409;
+};
+
+export type renameTagResponseSuccess = renameTagResponse200 & {
+    headers: Headers;
+};
+export type renameTagResponseError = (renameTagResponse404 | renameTagResponse409) & {
+    headers: Headers;
+};
+
+export type renameTagResponse = renameTagResponseSuccess | renameTagResponseError;
+
+export const getRenameTagUrl = (id: number) => {
+    return `/internal/tags/${id}`;
+};
+
+export const renameTag = async (
+    id: number,
+    newTagInput: NewTagInput,
+    options?: Parameters<typeof hubFetch>[1],
+): Promise<renameTagResponse> => {
+    return hubFetch<renameTagResponse>(getRenameTagUrl(id), {
+        ...options,
+        method: 'PUT',
+        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+        body: JSON.stringify(newTagInput),
+    });
+};
+
+export type setFeaturedGamesResponse200 = {
+    data: FeaturedGames;
+    status: 200;
+};
+
+export type setFeaturedGamesResponse422 = {
+    data: SetFeaturedGames422;
+    status: 422;
+};
+
+export type setFeaturedGamesResponseSuccess = setFeaturedGamesResponse200 & {
+    headers: Headers;
+};
+export type setFeaturedGamesResponseError = setFeaturedGamesResponse422 & {
+    headers: Headers;
+};
+
+export type setFeaturedGamesResponse =
+    setFeaturedGamesResponseSuccess | setFeaturedGamesResponseError;
+
+export const getSetFeaturedGamesUrl = () => {
+    return `/internal/featured`;
+};
+
+export const setFeaturedGames = async (
+    featuredGamesInput: FeaturedGamesInput,
+    options?: Parameters<typeof hubFetch>[1],
+): Promise<setFeaturedGamesResponse> => {
+    return hubFetch<setFeaturedGamesResponse>(getSetFeaturedGamesUrl(), {
+        ...options,
+        method: 'PUT',
+        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+        body: JSON.stringify(featuredGamesInput),
     });
 };

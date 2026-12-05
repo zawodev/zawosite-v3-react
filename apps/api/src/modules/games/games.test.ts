@@ -60,6 +60,11 @@ describe('games', () => {
         });
     }
 
+    async function tagNamed(en: string) {
+        const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+        return tags.find((tag: { name: { en: string } }) => tag.name.en === en);
+    }
+
     function publishBuild(slug: string, build: Record<string, unknown>) {
         return hub.internal.inject({
             method: 'POST',
@@ -493,6 +498,221 @@ describe('games', () => {
             await publishedGame('bad-picture');
 
             const response = await setThumbnail('bad-picture', '../../etc/passwd');
+
+            expect(response.statusCode).toBe(400);
+            expect(response.json()).toEqual({ code: 'VALIDATION_FAILED' });
+        });
+    });
+
+    describe('PUT /internal/games/:slug', () => {
+        const details = {
+            title: { en: 'Edited', pl: 'Poprawiona' },
+            description: { en: 'Now with **more**.', pl: null },
+            inDevelopment: false,
+            aspectRatio: { width: 4, height: 3 },
+            tagIds: [],
+            controls: ['keyboard'],
+            languages: ['de'],
+        };
+
+        it('changes every detail but the slug and keeps the current Game Build', async () => {
+            const buildId = await publishedGame('editable');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/games/editable',
+                payload: details,
+            });
+
+            expect(response.statusCode).toBe(200);
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/editable' })
+            ).json();
+            expect(response.json()).toEqual(game);
+            expect(game).toMatchObject({
+                slug: 'editable',
+                title: { en: 'Edited', pl: 'Poprawiona' },
+                description: { en: 'Now with **more**.', pl: null },
+                inDevelopment: false,
+                aspectRatio: { width: 4, height: 3 },
+                tags: [],
+                controls: ['keyboard'],
+                languages: ['de'],
+                currentBuild: { id: buildId, version: '1.0.0' },
+            });
+        });
+
+        it('replaces the Tags with the ones it names', async () => {
+            await publishGame(hub.prisma, {
+                slug: 'tag-pool',
+                tags: [{ en: 'Shooter' }, { en: 'Retro' }],
+            });
+            const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+            const retro = tags.find((tag: { name: { en: string } }) => tag.name.en === 'Retro');
+            await publishedGame('retagged');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/games/retagged',
+                payload: { ...details, tagIds: [retro.id] },
+            });
+
+            expect(response.json().tags).toEqual([
+                { id: retro.id, name: { en: 'Retro', pl: null } },
+            ]);
+        });
+
+        it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/games/nobody',
+                payload: details,
+            });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+        });
+
+        it('answers TAG_NOT_FOUND for a Tag the list does not have', async () => {
+            await publishedGame('mistagged');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/games/mistagged',
+                payload: { ...details, tagIds: [999_999] },
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'TAG_NOT_FOUND' });
+        });
+    });
+
+    describe('PUT /internal/tags/:id', () => {
+        it('renames a Tag in both languages', async () => {
+            await publishGame(hub.prisma, {
+                slug: 'renamed-tag-game',
+                tags: [{ en: 'Platfromer' }],
+            });
+            const tag = await tagNamed('Platfromer');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: `/internal/tags/${tag.id}`,
+                payload: { name: { en: 'Platformer', pl: 'Platformówka' } },
+            });
+
+            expect(response.statusCode).toBe(200);
+            expect(response.json()).toEqual({
+                id: tag.id,
+                name: { en: 'Platformer', pl: 'Platformówka' },
+            });
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/renamed-tag-game' })
+            ).json();
+            expect(game.tags).toEqual([
+                { id: tag.id, name: { en: 'Platformer', pl: 'Platformówka' } },
+            ]);
+        });
+
+        it('lets a Tag change only the letter case of its own name', async () => {
+            await publishGame(hub.prisma, { slug: 'case-tag-game', tags: [{ en: 'idle' }] });
+            const tag = await tagNamed('idle');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: `/internal/tags/${tag.id}`,
+                payload: { name: { en: 'Idle', pl: null } },
+            });
+
+            expect(response.statusCode).toBe(200);
+        });
+
+        it('answers TAG_ALREADY_EXISTS for the name of another Tag', async () => {
+            await publishGame(hub.prisma, {
+                slug: 'two-tags',
+                tags: [{ en: 'Horror' }, { en: 'Horor' }],
+            });
+            const typo = await tagNamed('Horor');
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: `/internal/tags/${typo.id}`,
+                payload: { name: { en: 'horror', pl: null } },
+            });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'TAG_ALREADY_EXISTS' });
+        });
+
+        it('answers TAG_NOT_FOUND for an id no Tag has', async () => {
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/tags/999999',
+                payload: { name: { en: 'Nothing', pl: null } },
+            });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'TAG_NOT_FOUND' });
+        });
+    });
+
+    describe('PUT /internal/featured', () => {
+        it('sets the Featured Games in order and takes every other Game off the list', async () => {
+            await publishedGame('feature-a');
+            await publishedGame('feature-b');
+            await publishedGame('feature-c');
+            await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/featured',
+                payload: { slugs: ['feature-c', 'feature-a'] },
+            });
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/featured',
+                payload: { slugs: ['feature-b', 'feature-c'] },
+            });
+
+            expect(response.statusCode).toBe(200);
+            expect(response.json()).toEqual({ slugs: ['feature-b', 'feature-c'] });
+            const games = (await hub.app.inject({ method: 'GET', url: '/api/games' })).json();
+            const position = (slug: string) =>
+                games.find((game: { slug: string }) => game.slug === slug).featuredPosition;
+            expect([position('feature-b'), position('feature-c'), position('feature-a')]).toEqual([
+                1,
+                2,
+                null,
+            ]);
+        });
+
+        it('answers GAME_NOT_FOUND for a slug no Game has and changes nothing', async () => {
+            await publishedGame('feature-kept');
+            await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/featured',
+                payload: { slugs: ['feature-kept'] },
+            });
+
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/featured',
+                payload: { slugs: ['feature-kept', 'nowhere'] },
+            });
+
+            expect(response.statusCode).toBe(422);
+            expect(response.json()).toEqual({ code: 'GAME_NOT_FOUND' });
+            const game = (
+                await hub.app.inject({ method: 'GET', url: '/api/games/feature-kept' })
+            ).json();
+            expect(game.featuredPosition).toBe(1);
+        });
+
+        it('answers VALIDATION_FAILED for a Game listed twice', async () => {
+            const response = await hub.internal.inject({
+                method: 'PUT',
+                url: '/internal/featured',
+                payload: { slugs: ['older', 'older'] },
+            });
 
             expect(response.statusCode).toBe(400);
             expect(response.json()).toEqual({ code: 'VALIDATION_FAILED' });

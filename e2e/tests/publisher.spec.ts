@@ -14,6 +14,9 @@ const fixtureBuild = fileURLToPath(
 // one slug for every run: a fresh stack gets a new Game, a reused one a new Game Build of it
 const slug = 'e2e-published';
 
+// the catalog test edits the Game the first one publishes
+test.describe.configure({ mode: 'serial' });
+
 test('the publisher publishes a build folder that /games then lists and play. serves', async ({
     page,
     request,
@@ -59,4 +62,19 @@ test('the publisher publishes a build folder that /games then lists and play. se
     expect(picture.headers()['content-type']).toBe('image/webp');
     expect(picture.headers()['cache-control']).toContain('immutable');
     expect((await picture.body()).subarray(8, 12).toString()).toBe('WEBP');
+});
+
+test('the catalog changes the details of a Game without a new Game Build', async ({ page }) => {
+    // unique per run, so the save always changes something
+    const titlePl = `E2E Opublikowana ${Date.now()}`;
+
+    await page.goto(publisher);
+    await page.getByRole('tab', { name: 'Katalog' }).click();
+    await page.getByRole('button', { name: /e2e-published/ }).click();
+    await page.getByLabel('Tytuł (PL, opcjonalnie)').fill(titlePl);
+    await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await expect(page.getByRole('status')).toHaveText('Zapisane.');
+
+    await page.goto(`http://${domain}/pl/games`);
+    await expect(page.getByRole('heading', { name: titlePl })).toBeVisible();
 });

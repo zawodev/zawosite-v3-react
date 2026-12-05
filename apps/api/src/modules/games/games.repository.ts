@@ -3,6 +3,7 @@ import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
 import type {
     GameDetail,
+    EditableGame,
     GameSummary,
     NewGame,
     NewGameBuild,
@@ -52,12 +53,50 @@ export function gamesRepository(prisma: PrismaClient) {
             return tags.map(toTag);
         },
 
-        // two names that differ only in letter case would read as one Tag on a tile
-        async tagNamed(nameEn: string): Promise<boolean> {
+        // two names that differ only in letter case would read as one Tag on a tile; a Tag being renamed may
+        // keep its own name
+        async tagNamed(nameEn: string, except?: number): Promise<boolean> {
             const count = await prisma.tag.count({
-                where: { nameEn: { equals: nameEn.trim(), mode: 'insensitive' } },
+                where: {
+                    nameEn: { equals: nameEn.trim(), mode: 'insensitive' },
+                    ...(except === undefined ? {} : { id: { not: except } }),
+                },
             });
             return count > 0;
+        },
+
+        async renameTag(id: number, name: NewTag['name']): Promise<Tag | null> {
+            if ((await prisma.tag.count({ where: { id } })) === 0) return null;
+            const renamed = await prisma.tag.update({
+                where: { id },
+                data: { nameEn: name.en.trim(), namePl: name.pl?.trim() ?? null },
+            });
+            return toTag(renamed);
+        },
+
+        async updateDetails(slug: string, details: EditableGame): Promise<GameDetail> {
+            await prisma.game.update({ where: { slug }, data: detailsData(details) });
+            return (await this.find(slug))!;
+        },
+
+        async allExist(slugs: string[]): Promise<boolean> {
+            return (await prisma.game.count({ where: { slug: { in: slugs } } })) === slugs.length;
+        },
+
+        // positions are unique, so every old one is cleared before the new order is written
+        async setFeatured(slugs: string[]): Promise<void> {
+            await prisma.$transaction(async (tx) => {
+                await tx.game.updateMany({
+                    where: { featuredPosition: { not: null } },
+                    data: { featuredPosition: null },
+                });
+                for (const [index, slug] of slugs.entries()) {
+                    await tx.game.update({
+                        where: { slug },
+                        data: { featuredPosition: index + 1 },
+                    });
+                }
+            });
         },
 
         async createTag(tag: NewTag): Promise<Tag> {
@@ -81,16 +120,8 @@ export function gamesRepository(prisma: PrismaClient) {
             await prisma.$transaction(async (tx) => {
                 await tx.game.create({
                     data: {
+                        ...detailsData(game),
                         slug: game.slug,
-                        titleEn: game.title.en,
-                        titlePl: game.title.pl,
-                        descriptionEn: game.description.en,
-                        descriptionPl: game.description.pl,
-                        inDevelopment: game.inDevelopment,
-                        aspectWidth: game.aspectRatio.width,
-                        aspectHeight: game.aspectRatio.height,
-                        controls: game.controls,
-                        languages: game.languages,
                         tags: { connect: game.tagIds.map((id) => ({ id })) },
                         builds: { create: buildData(game.build) },
                     },
@@ -138,6 +169,22 @@ export function gamesRepository(prisma: PrismaClient) {
 
 function toTag(tag: TagRow): Tag {
     return { id: tag.id, name: { en: tag.nameEn, pl: tag.namePl } };
+}
+
+function detailsData(details: EditableGame) {
+    return {
+        titleEn: details.title.en,
+        titlePl: details.title.pl,
+        descriptionEn: details.description.en,
+        descriptionPl: details.description.pl,
+        inDevelopment: details.inDevelopment,
+        aspectWidth: details.aspectRatio.width,
+        aspectHeight: details.aspectRatio.height,
+        controls: details.controls,
+        languages: details.languages,
+        // replaces the Game's Tags rather than adding to them
+        tags: { set: details.tagIds.map((id) => ({ id })) },
+    };
 }
 
 function buildData(build: NewGameBuild) {
