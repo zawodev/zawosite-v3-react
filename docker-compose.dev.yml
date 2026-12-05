@@ -22,7 +22,7 @@ x-game-builds: &game-builds ${GAME_BUILDS_DIR:-./game-builds}:/srv/game-builds:z
 
 services:
     postgres:
-        image: postgres:18.7-alpine3.24
+        image: postgres:19.0-alpine3.24
         environment:
             POSTGRES_USER: hub
             POSTGRES_PASSWORD: hub
@@ -95,7 +95,7 @@ services:
 
     # the e2e suite's stand-in Game Server, reached through edge as servers.<domain>/fixture
     fixture-server:
-        image: node:24.23.0-trixie-slim
+        image: node:26.14.0-trixie-slim
         command: node /fixtures/game-server.mjs
         volumes:
             - ./e2e/fixtures:/fixtures:ro,z
