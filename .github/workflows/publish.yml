@@ -1,0 +1,81 @@
+name: Publish
+
+# every merge into dev gets its version and images; a hand-pushed tag (a hotfix) gets images;
+# a manual run publishes any branch as sha-<short commit> (ADR-0011)
+on:
+    push:
+        branches: [dev]
+        tags: ['v*']
+    workflow_dispatch:
+
+permissions:
+    contents: write
+    packages: write
+
+# never cancelled: a cancelled run would leave its merge without a tag, though the next run catches it up
+concurrency:
+    group: publish-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    version:
+        name: Version
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - id: version
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  case "$GITHUB_EVENT_NAME:$GITHUB_REF_TYPE" in
+                  push:branch)
+                      git config user.name 'github-actions[bot]'
+                      git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                      version=$(scripts/tag-merges.sh)
+                      ;;
+                  push:tag) version=${GITHUB_REF_NAME#v} ;;
+                  *) version=sha-${GITHUB_SHA::7} ;;
+                  esac
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "publishing $version" >> "$GITHUB_STEP_SUMMARY"
+
+    images:
+        name: Images (${{ matrix.image }})
+        needs: version
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { image: web, context: ., file: apps/web/Dockerfile, target: '' }
+                    - { image: api, context: ., file: apps/api/Dockerfile, target: '' }
+                    - { image: migrate, context: ., file: apps/api/Dockerfile, target: migrate }
+                    - {
+                          image: edge,
+                          context: infra/nginx,
+                          file: infra/nginx/Dockerfile,
+                          target: '',
+                      }
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+            - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ github.token }}
+            - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+              with:
+                  context: ${{ matrix.context }}
+                  file: ${{ matrix.file }}
+                  target: ${{ matrix.target }}
+                  push: true
+                  tags: ghcr.io/zawodev/zawosite-${{ matrix.image }}:${{ needs.version.outputs.version }}
+                  # links the package to this repository, so it takes the repository's visibility
+                  labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+                  cache-from: type=gha,scope=${{ matrix.image }}
+                  cache-to: type=gha,mode=max,scope=${{ matrix.image }}

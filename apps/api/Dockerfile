@@ -22,6 +22,14 @@ FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter api
 
+# the one-shot migrate service: the Prisma CLI stays out of the api image, so migrations get an image of their own;
+# the sources are here for the seed, which only the CI stack runs
+FROM generate AS migrate
+COPY apps/api/src apps/api/src
+USER node
+WORKDIR /repo/apps/api
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
 FROM node:24.23.0-trixie-slim
 
 ENV NODE_ENV=production

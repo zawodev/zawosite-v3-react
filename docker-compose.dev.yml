@@ -78,6 +78,13 @@ services:
             deps:
                 condition: service_completed_successfully
 
+    # the e2e suite's stand-in Game Server, reached through edge as servers.<domain>/fixture
+    fixture-server:
+        image: node:24.23.0-trixie-slim
+        command: node /fixtures/game-server.mjs
+        volumes:
+            - ./e2e/fixtures:/fixtures:ro,z
+
     edge:
         build: infra/nginx
         image: zawosite-edge

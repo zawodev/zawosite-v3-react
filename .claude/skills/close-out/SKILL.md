@@ -19,9 +19,9 @@ Make sure a PR exists (create one as `work-ticket` describes; path A: a Polish s
 
 Every merge gets its version as `docs/agents/git.md` (Versioning) prescribes; nothing is committed for it.
 
-- **Into `dev`** (every path, Dependabot and merge-backs included): tag the merge commit with the next version and push the tag.
+- **Into `dev`** (every path, Dependabot and merge-backs included): CI tags it. Wait for the Publish run on `dev` to finish, then confirm the tag with `git fetch --tags && git tag --points-at origin/dev`; a failed run is a gap to report.
 - **Release:** before merging, check that the head of `dev` carries a tag; after merging, create the GitHub Release on that tag.
-- **Hotfix:** tag the merge commit on `main` with the next patch of the released line, create its GitHub Release, then open and merge the merge-back PR into `dev` under the same consent, and tag that merge too.
+- **Hotfix:** tag the merge commit on `main` with the next patch of the released line and push it, create its GitHub Release, then open and merge the merge-back PR into `dev` under the same consent; CI tags that merge.
 
 ## 4. Board
 
