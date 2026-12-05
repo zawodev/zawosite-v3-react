@@ -30,6 +30,36 @@ describe('games', () => {
         await hub?.close();
     });
 
+    // a Game published through the endpoint, so its current Game Build has files on disk
+    async function publishedGame(slug: string) {
+        const id = await placeGameBuildFiles(hub.gameBuildsDir, slug);
+        const response = await hub.internal.inject({
+            method: 'POST',
+            url: '/internal/games',
+            payload: {
+                slug,
+                title: { en: slug, pl: null },
+                description: { en: 'About it.', pl: null },
+                inDevelopment: true,
+                aspectRatio: { width: 16, height: 9 },
+                tagIds: [],
+                controls: [],
+                languages: [],
+                build: { id, version: '1.0.0', engine: 'unity', engineVersion: '6000.0' },
+            },
+        });
+        expect(response.statusCode).toBe(201);
+        return id;
+    }
+
+    function publishBuild(slug: string, build: Record<string, unknown>) {
+        return hub.internal.inject({
+            method: 'POST',
+            url: `/internal/games/${slug}/builds`,
+            payload: { engine: 'unity', engineVersion: '6000.1', ...build },
+        });
+    }
+
     describe('GET /api/games', () => {
         it('lists every Game by its current Game Build, newest publish first', async () => {
             const response = await hub.app.inject({ method: 'GET', url: '/api/games' });
@@ -288,36 +318,6 @@ describe('games', () => {
     });
 
     describe('POST /internal/games/:slug/builds', () => {
-        // a Game published through the endpoint, so its current Game Build has files on disk
-        async function publishedGame(slug: string) {
-            const id = await placeGameBuildFiles(hub.gameBuildsDir, slug);
-            const response = await hub.internal.inject({
-                method: 'POST',
-                url: '/internal/games',
-                payload: {
-                    slug,
-                    title: { en: slug, pl: null },
-                    description: { en: 'About it.', pl: null },
-                    inDevelopment: true,
-                    aspectRatio: { width: 16, height: 9 },
-                    tagIds: [],
-                    controls: [],
-                    languages: [],
-                    build: { id, version: '1.0.0', engine: 'unity', engineVersion: '6000.0' },
-                },
-            });
-            expect(response.statusCode).toBe(201);
-            return id;
-        }
-
-        function publishBuild(slug: string, build: Record<string, unknown>) {
-            return hub.internal.inject({
-                method: 'POST',
-                url: `/internal/games/${slug}/builds`,
-                payload: { engine: 'unity', engineVersion: '6000.1', ...build },
-            });
-        }
-
         it('makes the new Game Build current, keeps the previous one as a record and removes its files', async () => {
             const previousId = await publishedGame('updated');
             const id = await placeGameBuildFiles(hub.gameBuildsDir, 'updated');
