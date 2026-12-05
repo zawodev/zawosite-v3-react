@@ -29,7 +29,12 @@ export function sshTunnel(host: string, remotePort: number) {
         );
         process.once('exit', () => child?.kill());
 
-        await Promise.race([waitForPort(port), exited]);
+        try {
+            await Promise.race([waitForPort(port), exited]);
+        } catch (error) {
+            child.kill();
+            throw error;
+        }
         exited.catch(() => (open = undefined));
         return port;
     }

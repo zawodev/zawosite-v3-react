@@ -34,6 +34,12 @@ describe('detectEngine', () => {
         expect(await detectEngine(dir)).toBe('phaser');
     });
 
+    it('reads a folder given with a trailing slash the same way', async () => {
+        const dir = await writeBuild({ 'index.html': '', 'Build/game.loader.js': '' });
+
+        expect(await detectEngine(`${dir}/`)).toBe('unity');
+    });
+
     it('answers null for a folder no engine exported', async () => {
         const dir = await writeBuild({ 'index.html': '<p>hello</p>', 'main.js': 'alert(1)' });
 
