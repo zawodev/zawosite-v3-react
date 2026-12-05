@@ -4,7 +4,7 @@ import { basename, isAbsolute, join } from 'node:path';
 import type { Plugin } from 'vite';
 import { z } from 'zod';
 import { onHub } from '../api/fetch.ts';
-import { ControlInput, EngineInput, getGame, listTags } from '../api/generated.ts';
+import { ControlInput, createTag, EngineInput, getGame, listTags } from '../api/generated.ts';
 import { detectEngine } from './engine.ts';
 import { listFiles } from './files.ts';
 import { publish } from './publish.ts';
@@ -82,6 +82,19 @@ export function publisherServer(settings: TargetSettings): Plugin {
         'GET /publisher/tags': async (url) => {
             const target = targetNamed(url.searchParams.get('target'));
             return (await onHub(await target.apiUrl(), () => listTags())).data;
+        },
+
+        'POST /publisher/tags': async (_url, request) => {
+            const { target, name } = z
+                .object({
+                    target: z.string(),
+                    name: z.object({ en: z.string(), pl: z.string().nullable() }),
+                })
+                .parse(await readJson(request));
+            const response = await onHub(await targetNamed(target).apiUrl(), () =>
+                createTag({ name }),
+            );
+            return response.status === 201 ? { tag: response.data } : { code: response.data.code };
         },
 
         'POST /publisher/publish': async (_url, request) => {

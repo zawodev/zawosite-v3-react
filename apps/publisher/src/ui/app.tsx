@@ -1,4 +1,18 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { AspectPicker } from './aspect-picker.tsx';
+import { LanguagePicker } from './language-picker.tsx';
+import {
+    button,
+    call,
+    Choices,
+    Field,
+    input,
+    Permanent,
+    Section,
+    Toggle,
+    toggled,
+} from './parts.tsx';
+import { TagPicker, type Tag } from './tag-picker.tsx';
 
 interface Options {
     targets: { name: string; label: string }[];
@@ -17,11 +31,6 @@ interface GameInfo {
     title: string | null;
     versions: string[];
     suggestedVersion: string | null;
-}
-
-interface Tag {
-    id: number;
-    name: { en: string; pl: string | null };
 }
 
 type Result =
@@ -57,22 +66,6 @@ const inspectErrors: Record<string, string> = {
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-    const response = await fetch(
-        path,
-        body === undefined
-            ? undefined
-            : {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify(body),
-              },
-    );
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message ?? `HTTP ${response.status}`);
-    return data as T;
-}
-
 export function App() {
     const [options, setOptions] = useState<Options>();
     const [target, setTarget] = useState('dev');
@@ -82,9 +75,11 @@ export function App() {
     const [inspection, setInspection] = useState<Inspection>();
 
     const [slug, setSlug] = useState('');
-    // kept with the target and slug it answers for, so a stale answer never shows for another Game
+    // the last answer stays on screen while the next one loads, so the form never blinks; it carries the
+    // target and slug it is for, and only an answer for the current ones lets the form publish
     const [gameFor, setGameFor] = useState<{ key: string; info: GameInfo }>();
-    const game = gameFor?.key === `${target}/${slug}` ? gameFor.info : undefined;
+    const game = gameFor?.info;
+    const gameCurrent = gameFor?.key === `${target}/${slug}`;
     const [tags, setTags] = useState<Tag[]>([]);
 
     const [titleEn, setTitleEn] = useState('');
@@ -93,9 +88,10 @@ export function App() {
     const [descriptionPl, setDescriptionPl] = useState('');
     const [tagIds, setTagIds] = useState<number[]>([]);
     const [controls, setControls] = useState<string[]>([]);
-    const [languages, setLanguages] = useState('');
+    const [languages, setLanguages] = useState<string[]>([]);
     const [inDevelopment, setInDevelopment] = useState(true);
     const [aspect, setAspect] = useState({ width: 16, height: 9 });
+    const [customAspect, setCustomAspect] = useState(false);
 
     const [engine, setEngine] = useState('');
     const [engineVersion, setEngineVersion] = useState('');
@@ -135,12 +131,12 @@ export function App() {
     }, [slug, target]);
 
     async function inspect() {
-        setInspection(undefined);
         setResult(undefined);
         const found = await call<Inspection | { error: string }>('/publisher/inspect', {
             dir,
         }).catch((error: Error) => ({ error: error.message }));
         if ('error' in found) {
+            setInspection(undefined);
             setProblem(inspectErrors[found.error] ?? found.error);
             return;
         }
@@ -162,10 +158,7 @@ export function App() {
                   aspectRatio: aspect,
                   tagIds,
                   controls,
-                  languages: languages
-                      .toLowerCase()
-                      .split(/[\s,]+/)
-                      .filter((code) => /^[a-z]{2}$/.test(code)),
+                  languages,
               };
         const outcome = await call<Result>('/publisher/publish', {
             target,
@@ -181,7 +174,11 @@ export function App() {
     }
 
     const ready =
-        inspection && game && engine && version && (game.exists || (titleEn && descriptionEn));
+        inspection &&
+        gameCurrent &&
+        engine &&
+        version &&
+        (game?.exists || (titleEn.trim() && descriptionEn.trim()));
 
     return (
         <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
@@ -240,7 +237,15 @@ export function App() {
 
             {inspection && (
                 <Section title="Gra">
-                    <Field label="Slug (adres Gry, nie zmienia się później)" id="slug">
+                    <Field
+                        label="Slug"
+                        id="slug"
+                        hint={
+                            slugPattern.test(slug)
+                                ? `Adres Gry: /games/${slug}`
+                                : 'Tylko małe litery, cyfry i pojedyncze myślniki.'
+                        }
+                    >
                         <input
                             id="slug"
                             className={input}
@@ -248,19 +253,20 @@ export function App() {
                             onChange={(event) => setSlug(event.target.value)}
                         />
                     </Field>
-                    {slug && !slugPattern.test(slug) && (
-                        <p className="text-destructive">
-                            Tylko małe litery, cyfry i pojedyncze myślniki.
-                        </p>
-                    )}
-                    {game?.exists && (
-                        <p data-testid="game-status">
-                            Istniejąca Gra „{game.title}”: nowy Game Build. Dotychczasowe wersje:{' '}
-                            {game.versions.join(', ')}.
-                        </p>
-                    )}
                     {game && !game.exists && (
-                        <p data-testid="game-status">Nowa Gra: Hub jej jeszcze nie zna.</p>
+                        <Permanent>
+                            slug jest częścią adresu Gry i nie da się go zmienić po pierwszej
+                            publikacji. Resztę danych Gry zmienisz później w edycji Gier.
+                        </Permanent>
+                    )}
+                    {slugPattern.test(slug) && (
+                        <p data-testid="game-status" aria-busy={!gameCurrent}>
+                            {!gameCurrent
+                                ? 'Sprawdzam, czy Hub zna tę Grę…'
+                                : game?.exists
+                                  ? `Istniejąca Gra „${game.title}”: nowy Game Build. Dotychczasowe wersje: ${game.versions.join(', ')}.`
+                                  : 'Nowa Gra: Hub jej jeszcze nie zna.'}
+                        </p>
                     )}
 
                     {game && !game.exists && (
@@ -302,21 +308,13 @@ export function App() {
                                 </Field>
                             </div>
 
-                            <Choices title="Tagi">
-                                {tags.length === 0 && (
-                                    <span className="text-muted-foreground">
-                                        Lista Tagów jest pusta.
-                                    </span>
-                                )}
-                                {tags.map((tag) => (
-                                    <Toggle
-                                        key={tag.id}
-                                        label={tag.name.pl ?? tag.name.en}
-                                        checked={tagIds.includes(tag.id)}
-                                        onChange={(on) => setTagIds(toggled(tagIds, tag.id, on))}
-                                    />
-                                ))}
-                            </Choices>
+                            <TagPicker
+                                target={target}
+                                tags={tags}
+                                selected={tagIds}
+                                onTagsChange={setTags}
+                                onSelectedChange={setTagIds}
+                            />
 
                             <Choices title="Controle">
                                 {options?.controls.map((control) => (
@@ -331,51 +329,15 @@ export function App() {
                                 ))}
                             </Choices>
 
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="Game Languages (kody ISO, np. en, pl)" id="languages">
-                                    <input
-                                        id="languages"
-                                        className={input}
-                                        placeholder="puste dla Gry bez tekstu"
-                                        value={languages}
-                                        onChange={(event) => setLanguages(event.target.value)}
-                                    />
-                                </Field>
-                                <Field
-                                    label="Proporcje ramki (szerokość : wysokość)"
-                                    id="aspect-width"
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <input
-                                            id="aspect-width"
-                                            type="number"
-                                            min={1}
-                                            className={input}
-                                            value={aspect.width}
-                                            onChange={(event) =>
-                                                setAspect({
-                                                    ...aspect,
-                                                    width: Number(event.target.value),
-                                                })
-                                            }
-                                        />
-                                        :
-                                        <input
-                                            aria-label="Wysokość ramki"
-                                            type="number"
-                                            min={1}
-                                            className={input}
-                                            value={aspect.height}
-                                            onChange={(event) =>
-                                                setAspect({
-                                                    ...aspect,
-                                                    height: Number(event.target.value),
-                                                })
-                                            }
-                                        />
-                                    </div>
-                                </Field>
-                            </div>
+                            <LanguagePicker selected={languages} onChange={setLanguages} />
+
+                            <AspectPicker
+                                aspect={aspect}
+                                custom={customAspect}
+                                onChange={setAspect}
+                                onCustomChange={setCustomAspect}
+                            />
+
                             <Toggle
                                 label="In Development (Gra wciąż dostaje nowe buildy)"
                                 checked={inDevelopment}
@@ -386,7 +348,7 @@ export function App() {
                 </Section>
             )}
 
-            {game && (
+            {inspection && game && (
                 <Section title="Game Build">
                     <div className="grid gap-4 sm:grid-cols-3">
                         <Field label="Wersja" id="version">
@@ -422,6 +384,10 @@ export function App() {
                             />
                         </Field>
                     </div>
+                    <Permanent>
+                        wersja, silnik i data zostają w historii Gry; tej wersji nie użyjesz drugi
+                        raz.
+                    </Permanent>
                     <button
                         type="button"
                         className={`${button} self-start`}
@@ -467,74 +433,5 @@ export function App() {
                 </p>
             )}
         </main>
-    );
-}
-
-function toggled<T>(list: T[], item: T, on: boolean): T[] {
-    return on ? [...list, item] : list.filter((existing) => existing !== item);
-}
-
-const input =
-    'w-full rounded-md border border-input bg-background px-3 py-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const button =
-    'rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-50';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 text-card-foreground">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            {children}
-        </section>
-    );
-}
-
-function Field({
-    label,
-    id,
-    grow,
-    children,
-}: {
-    label: string;
-    id: string;
-    grow?: boolean;
-    children: ReactNode;
-}) {
-    return (
-        <div className={`flex flex-col gap-1 ${grow ? 'flex-1' : ''}`}>
-            <label htmlFor={id} className="text-sm text-muted-foreground">
-                {label}
-            </label>
-            {children}
-        </div>
-    );
-}
-
-function Choices({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-2">
-            <legend className="mb-2 text-sm text-muted-foreground">{title}</legend>
-            {children}
-        </fieldset>
-    );
-}
-
-function Toggle({
-    label,
-    checked,
-    onChange,
-}: {
-    label: string;
-    checked: boolean;
-    onChange: (on: boolean) => void;
-}) {
-    return (
-        <label className="flex items-center gap-2">
-            <input
-                type="checkbox"
-                checked={checked}
-                onChange={(event) => onChange(event.target.checked)}
-            />
-            {label}
-        </label>
     );
 }
