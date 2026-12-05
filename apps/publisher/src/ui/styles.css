@@ -1,0 +1,3 @@
+/* the Hub's own tokens and themes, so the publisher looks like the site it publishes to */
+@import '../../../web/src/app/globals.css';
+@source '..';
