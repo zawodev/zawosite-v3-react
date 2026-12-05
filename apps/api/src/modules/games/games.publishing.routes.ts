@@ -4,7 +4,7 @@ import type { PrismaClient } from '../../db.ts';
 import { errorSchema } from '../../shared/errors.ts';
 import { gameBuildFiles } from './game-build-files.ts';
 import { gamesRepository } from './games.repository.ts';
-import { NewGameBuild, GameDetail, NewGame, Slug } from './games.schemas.ts';
+import { GameDetail, NewGame, NewGameBuild, Slug } from './games.schemas.ts';
 
 // Publishing, on the internal port only (ADR-0009): the publisher copies a Game Build's files first, then calls these
 export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
@@ -23,7 +23,7 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                 body: NewGame,
                 response: {
                     201: GameDetail,
-                    409: errorSchema('GAME_ALREADY_EXISTS'),
+                    409: errorSchema('GAME_ALREADY_EXISTS', 'GAME_BUILD_ID_TAKEN'),
                     422: errorSchema('TAG_NOT_FOUND', 'GAME_BUILD_FILES_MISSING'),
                 },
             },
@@ -32,6 +32,9 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
             const game = request.body;
             if (await games.exists(game.slug)) {
                 return reply.code(409).send({ code: 'GAME_ALREADY_EXISTS' });
+            }
+            if (await games.buildIdTaken(game.build.id)) {
+                return reply.code(409).send({ code: 'GAME_BUILD_ID_TAKEN' });
             }
             if (!(await games.tagsExist(game.tagIds))) {
                 return reply.code(422).send({ code: 'TAG_NOT_FOUND' });
@@ -54,7 +57,7 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                 response: {
                     201: GameDetail,
                     404: errorSchema('GAME_NOT_FOUND'),
-                    409: errorSchema('GAME_BUILD_VERSION_TAKEN'),
+                    409: errorSchema('GAME_BUILD_VERSION_TAKEN', 'GAME_BUILD_ID_TAKEN'),
                     422: errorSchema('GAME_BUILD_FILES_MISSING'),
                 },
             },
@@ -67,6 +70,10 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
             }
             if (await games.versionTaken(slug, build.version)) {
                 return reply.code(409).send({ code: 'GAME_BUILD_VERSION_TAKEN' });
+            }
+            // a build id names one directory for good: reusing it would serve new files under a URL cached forever
+            if (await games.buildIdTaken(build.id)) {
+                return reply.code(409).send({ code: 'GAME_BUILD_ID_TAKEN' });
             }
             if (!(await files.exist(slug, build.id))) {
                 return reply.code(422).send({ code: 'GAME_BUILD_FILES_MISSING' });

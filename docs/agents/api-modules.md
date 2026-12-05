@@ -28,11 +28,13 @@ apps/api/
     └── modules/
         └── games/
             ├── games.routes.ts       the Fastify plugin: one handler per route, nothing else
+            ├── games.publishing.routes.ts  the same for the module's internal routes (Publishing)
             ├── games.schemas.ts      Zod schemas of the module's requests and responses
             ├── games.repository.ts   Prisma queries and the mapping from rows to response shapes
             ├── games.fixtures.ts     writes module data for tests and the dev seed
             ├── games.test.ts         the module's HTTP tests
-            └── controls.ts           a fixed list the module defines (an example of a module-specific file)
+            ├── controls.ts           a fixed list the module defines (an example of a module-specific file)
+            └── game-build-files.ts   the build directory on disk (another module-specific file)
 ```
 
 ## File roles
@@ -45,6 +47,8 @@ apps/api/
 - `response` with every status the route sends, each one a Zod schema. A status missing here is a status the generated clients cannot read.
 
 A handler reads the validated request, calls the repository and either returns the result or sends an error with `reply.code(...).send({ code })`. Handlers hold no queries and no mapping.
+
+**Internal routes** ([ADR-0009](../adr/0009-internal-api-for-trusted-callers.md)), for trusted callers such as the publisher and Game Servers, go in their own plugin, `<module>.<area>.routes.ts`, registered by `app.ts` under the `/internal` prefix only in the internal port's app. They never sit in `<module>.routes.ts`, because everything there is served on the public port, and edge routes `/api` to it.
 
 **`<module>.schemas.ts`** holds the Zod schemas of what the module sends and receives. Every object schema gets `.meta({ id: '<PascalName>' })`, which turns it into a named component in `openapi.json` and a named type in each client. Error schemas from `errorSchema` are the one exception: their codes differ per route. Export the inferred type under the same name (`export type GameSummary = z.infer<typeof GameSummary>`). Field names are camelCase English and follow `CONTEXT.md`. Dates are `z.iso.datetime()` strings, never `Date`.
 
@@ -91,7 +95,7 @@ it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
 });
 ```
 
-- `startTestApp()` from `src/test/app.ts` gives each test file its own PostgreSQL database, cloned from one migrated Testcontainers database per run, so files run in parallel without seeing each other's rows.
+- `startTestApp()` from `src/test/app.ts` gives each test file its own PostgreSQL database, cloned from one migrated Testcontainers database per run, so files run in parallel without seeing each other's rows. `hub.app` is the public port's app, `hub.internal` the internal port's, over the same database, and `hub.gameBuildsDir` a private build directory.
 - `hub.prisma` is for arranging data through fixtures. Assertions go through `hub.app.inject`, never through the database.
 - `startOfflineApp()` from `src/test/offline-app.ts` builds the app over a database that never answers, for tests that need no rows (the OpenAPI document, app-level errors, a database outage).
 - Describe blocks are named after the route (`GET /api/games/:slug`); test names state the behaviour in domain words.

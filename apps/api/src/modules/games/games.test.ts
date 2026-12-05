@@ -362,6 +362,15 @@ describe('games', () => {
             expect(existsSync(join(hub.gameBuildsDir, 'same-version', currentId))).toBe(true);
         });
 
+        it('answers GAME_BUILD_ID_TAKEN for a build id a Game Build already has', async () => {
+            const currentId = await publishedGame('same-id');
+
+            const response = await publishBuild('same-id', { id: currentId, version: '2.0.0' });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'GAME_BUILD_ID_TAKEN' });
+        });
+
         it('answers GAME_BUILD_FILES_MISSING and keeps the current Game Build', async () => {
             const currentId = await publishedGame('not-copied-update');
 

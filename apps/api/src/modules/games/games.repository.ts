@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
-import type { NewGameBuild, GameDetail, GameSummary, NewGame, Tag } from './games.schemas.ts';
+import type { GameDetail, GameSummary, NewGame, NewGameBuild, Tag } from './games.schemas.ts';
 
 const summaryInclude = {
     currentBuild: true,
@@ -79,6 +79,10 @@ export function gamesRepository(prisma: PrismaClient) {
                 });
             });
             return (await this.find(game.slug))!;
+        },
+
+        async buildIdTaken(id: string): Promise<boolean> {
+            return (await prisma.gameBuild.count({ where: { id } })) > 0;
         },
 
         async versionTaken(slug: string, version: string): Promise<boolean> {
