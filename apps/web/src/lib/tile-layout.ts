@@ -39,7 +39,10 @@ function homeUnit(viewport: number) {
 export function homeLargeTile(viewport: number): TileShape {
     if (viewport < tileLayout.home.from) return video(rowWidth(viewport));
     const unit = homeUnit(viewport);
-    return { width: 2 * unit, height: 2 * video(unit).height + tileLayout.gap };
+    return {
+        width: tileLayout.home.fractions[0] * unit,
+        height: 2 * video(unit).height + tileLayout.gap,
+    };
 }
 
 export function homeSmallTile(viewport: number): TileShape {

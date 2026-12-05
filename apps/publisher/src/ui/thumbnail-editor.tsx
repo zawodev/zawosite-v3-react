@@ -7,7 +7,7 @@ import {
     type TileShape,
 } from 'web/src/lib/tile-layout.ts';
 import { initialCrop, moveCrop, visibleArea, zoomCrop, type Crop, type Size } from './crop.ts';
-import { Field, input } from './parts.tsx';
+import { Field, input, quietButton } from './parts.tsx';
 
 // the stored thumbnail: large enough for Home's large tile on a high-density screen and for og:image
 const output = { width: 1280, height: 720 };
@@ -33,10 +33,12 @@ export function ThumbnailEditor({ onChange }: { onChange: (base64: string | null
     const [crop, setCrop] = useState<Crop>();
     const [preview, setPreview] = useState<string>();
     const stage = useRef<HTMLDivElement>(null);
+    const picker = useRef<HTMLInputElement>(null);
     const drag = useRef<{ x: number; y: number }>(undefined);
 
     function load(file: File | undefined) {
         if (!file) return;
+        if (image) URL.revokeObjectURL(image.element.src);
         const element = new Image();
         element.addEventListener('load', () => {
             const size = { width: element.naturalWidth, height: element.naturalHeight };
@@ -106,6 +108,7 @@ export function ThumbnailEditor({ onChange }: { onChange: (base64: string | null
                 hint="Jeden obrazek na Grę, kadrowany do 16:9. Przesuń kadr myszką, powiększ suwakiem. Kolorowe linie pokazują, gdzie przytną go kafle o innych proporcjach."
             >
                 <input
+                    ref={picker}
                     id="thumbnail"
                     type="file"
                     accept="image/*"
@@ -116,6 +119,20 @@ export function ThumbnailEditor({ onChange }: { onChange: (base64: string | null
 
             {image && crop && (
                 <>
+                    <button
+                        type="button"
+                        className={`${quietButton} self-start`}
+                        onClick={() => {
+                            URL.revokeObjectURL(image.element.src);
+                            setImage(undefined);
+                            setCrop(undefined);
+                            setPreview(undefined);
+                            if (picker.current) picker.current.value = '';
+                            onChange(null);
+                        }}
+                    >
+                        Bez miniatury
+                    </button>
                     <div
                         ref={stage}
                         className="relative w-full touch-none overflow-hidden rounded-md select-none"

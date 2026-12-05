@@ -98,5 +98,5 @@ Its proxy answers on the service name `edge` too, so the tunnel's hostnames need
 
 - Database dumps: `backups/deploy` (the last 3, one before each deploy) and `backups/daily` (the last 7). Restore one with `docker compose exec -T postgres pg_restore --clean --if-exists -U hub -d hub < backups/daily/<file>.dump`.
 - Logs: `docker compose logs <service>`, kept at 3 × 10 MB per container.
-- Game Builds: `game-builds/`, written by the publisher.
+- Game Builds: `game-builds/<slug>/<build id>/`, and each Game's thumbnail in `game-builds/<slug>/thumbnails/`, both written by the publisher.
 - Game Servers: each one's own compose joins the network `zawosite-games`, names its container `<game>-server` and listens on port 8080.
