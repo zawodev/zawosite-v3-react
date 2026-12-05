@@ -11,11 +11,12 @@ One domain area from `CONTEXT.md`, such as Games, Users or Friends. Name it afte
 ```text
 apps/api/
 ├── openapi.json                  the committed contract, written by `pnpm api:client`
+├── openapi.internal.json         the same for the internal port, which adds the internal routes
 ├── prisma/
 │   ├── schema.prisma             every model; a comment on a model says which module owns it when the name does not
 │   ├── migrations/
 │   └── seed.ts                   dev sample data, built from module fixtures
-├── scripts/openapi.ts            writes openapi.json from the route schemas
+├── scripts/openapi.ts            writes both documents from the route schemas
 └── src/
     ├── app.ts                    builds the Fastify app: compilers, error handlers, swagger, one register per module
     ├── server.ts                 reads the environment and listens; no other application file reads process.env
@@ -104,4 +105,4 @@ it('answers GAME_NOT_FOUND for a slug no Game has', async () => {
 
 ## The contract and the clients
 
-After adding or changing a route or a schema, run `pnpm api:client` at the repo root. It writes `apps/api/openapi.json` from the route schemas and regenerates the web client in `apps/web/src/api/generated.ts` with orval. Commit both. CI runs the same script and fails when it changes anything, so the committed contract always matches the code.
+After adding or changing a route or a schema, run `pnpm api:client` at the repo root. It writes `apps/api/openapi.json` and `openapi.internal.json` from the route schemas and regenerates, with orval, the web client in `apps/web/src/api/generated.ts` from the first and the publisher's in `apps/publisher/src/api/generated.ts` from the second. Commit all four. CI runs the same script and fails when it changes anything, so the committed contract always matches the code.
