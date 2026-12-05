@@ -216,6 +216,13 @@ describe('games', () => {
             expect(response.json().tags).toEqual([{ id: racing.id, name: { en: 'Racing', pl: null } }]);
         });
 
+        it('exists only on the internal port', async () => {
+            const response = await hub.app.inject({ method: 'POST', url: '/internal/games', payload: {} });
+
+            expect(response.statusCode).toBe(404);
+            expect(response.json()).toEqual({ code: 'ROUTE_NOT_FOUND' });
+        });
+
         it('answers GAME_ALREADY_EXISTS for a slug a Game has', async () => {
             const buildId = await placeGameBuildFiles(hub.gameBuildsDir, 'older');
 
