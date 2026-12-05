@@ -1,11 +1,12 @@
-import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onHub } from '../api/fetch.ts';
 import {
     publishGameBuild,
     publishNewGame,
+    setThumbnail,
     type GameDetail,
     type NewGameBuildInput,
     type NewGameInput,
@@ -24,10 +25,20 @@ export interface PublishRequest {
     // the details of a Game the Hub does not know yet; null publishes a new Game Build of an existing one
     newGame: Omit<NewGameInput, 'slug' | 'build'> | null;
     build: Omit<NewGameBuildInput, 'id'>;
+    // the cropped WebP, base64; null keeps the Game's thumbnail as it is
+    thumbnail: string | null;
 }
 
 export type PublishResult =
-    { ok: true; game: GameDetail; playUrl: string; hubUrl: string } | { ok: false; code: string };
+    | {
+          ok: true;
+          game: GameDetail;
+          playUrl: string;
+          hubUrl: string;
+          // the Game Build went live but its thumbnail did not
+          thumbnailCode?: string;
+      }
+    | { ok: false; code: string };
 
 // Publishing as ADR-0006 describes it: compress locally, copy under a new build id, then let the API switch
 export async function publish(target: Target, request: PublishRequest): Promise<PublishResult> {
@@ -35,17 +46,23 @@ export async function publish(target: Target, request: PublishRequest): Promise<
     if (!slugPattern.test(slug)) return { ok: false, code: 'VALIDATION_FAILED' };
 
     const id = randomUUID();
-    const prepared = await mkdtemp(join(tmpdir(), 'publisher-'));
+    const work = await mkdtemp(join(tmpdir(), 'publisher-'));
     let copied = false;
     try {
+        const prepared = join(work, 'build');
         await prepareBuild(request.dir, prepared);
-        await target.copy(prepared, slug, id);
+        const thumbnail = request.thumbnail && (await prepareThumbnail(request.thumbnail, work));
+
+        await target.copy(prepared, `${slug}/${id}`);
         copied = true;
+        // a thumbnail file nothing points at yet is harmless, so it is never undone
+        if (thumbnail) await target.copy(thumbnail.dir, `${slug}/thumbnails`);
 
         const build = { ...request.build, id };
         const { newGame } = request;
+        const apiUrl = await target.apiUrl();
         const response = await onHub<publishNewGameResponse | publishGameBuildResponse>(
-            await target.apiUrl(),
+            apiUrl,
             () =>
                 newGame
                     ? publishNewGame({ ...newGame, slug, build })
@@ -55,17 +72,36 @@ export async function publish(target: Target, request: PublishRequest): Promise<
             await target.remove(slug, id);
             return { ok: false, code: response.data.code };
         }
+
+        let game = response.data;
+        let thumbnailCode: string | undefined;
+        if (thumbnail) {
+            const set = await onHub(apiUrl, () => setThumbnail(slug, { file: thumbnail.file }));
+            if (set.status === 200) game = set.data;
+            else thumbnailCode = set.data.code;
+        }
         return {
             ok: true,
-            game: response.data,
+            game,
             playUrl: `${target.playOrigin}/${slug}/${id}/`,
             hubUrl: `${target.hubOrigin}/en/games/${slug}`,
+            thumbnailCode,
         };
     } catch (error) {
         // files the API never took would sit in the build directory unserved
         if (copied) await target.remove(slug, id).catch(() => {});
         throw error;
     } finally {
-        await rm(prepared, { recursive: true, force: true });
+        await rm(work, { recursive: true, force: true });
     }
+}
+
+// named by its content, as the API expects, so a new thumbnail always gets a new URL
+async function prepareThumbnail(base64: string, work: string) {
+    const content = Buffer.from(base64, 'base64');
+    const file = `${createHash('sha256').update(content).digest('hex')}.webp`;
+    const dir = join(work, 'thumbnail');
+    await mkdir(dir);
+    await writeFile(join(dir, file), content);
+    return { dir, file };
 }

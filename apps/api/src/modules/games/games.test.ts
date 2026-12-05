@@ -52,6 +52,14 @@ describe('games', () => {
         return id;
     }
 
+    function setThumbnail(slug: string, file: string) {
+        return hub.internal.inject({
+            method: 'PUT',
+            url: `/internal/games/${slug}/thumbnail`,
+            payload: { file },
+        });
+    }
+
     function publishBuild(slug: string, build: Record<string, unknown>) {
         return hub.internal.inject({
             method: 'POST',
@@ -421,14 +429,6 @@ describe('games', () => {
     });
 
     describe('PUT /internal/games/:slug/thumbnail', () => {
-        function setThumbnail(slug: string, file: string) {
-            return hub.internal.inject({
-                method: 'PUT',
-                url: `/internal/games/${slug}/thumbnail`,
-                payload: { file },
-            });
-        }
-
         it('gives the Game a thumbnail served under a path that names its content', async () => {
             await publishedGame('pictured');
             const file = await placeThumbnailFile(hub.gameBuildsDir, 'pictured', 'a');
