@@ -1,7 +1,14 @@
 import type { PrismaClient } from '../../db.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { isControl } from './controls.ts';
-import type { GameDetail, GameSummary, NewGame, NewGameBuild, Tag } from './games.schemas.ts';
+import type {
+    GameDetail,
+    GameSummary,
+    NewGame,
+    NewGameBuild,
+    NewTag,
+    Tag,
+} from './games.schemas.ts';
 
 const summaryInclude = {
     currentBuild: true,
@@ -43,6 +50,21 @@ export function gamesRepository(prisma: PrismaClient) {
         async listTags(): Promise<Tag[]> {
             const tags = await prisma.tag.findMany({ orderBy: [{ nameEn: 'asc' }, { id: 'asc' }] });
             return tags.map(toTag);
+        },
+
+        // two names that differ only in letter case would read as one Tag on a tile
+        async tagNamed(nameEn: string): Promise<boolean> {
+            const count = await prisma.tag.count({
+                where: { nameEn: { equals: nameEn.trim(), mode: 'insensitive' } },
+            });
+            return count > 0;
+        },
+
+        async createTag(tag: NewTag): Promise<Tag> {
+            const created = await prisma.tag.create({
+                data: { nameEn: tag.name.en.trim(), namePl: tag.name.pl?.trim() ?? null },
+            });
+            return toTag(created);
         },
 
         async exists(slug: string): Promise<boolean> {

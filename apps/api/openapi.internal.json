@@ -137,6 +137,15 @@
                     "build"
                 ]
             },
+            "NewTagInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "$ref": "#/components/schemas/BilingualTextInput"
+                    }
+                },
+                "required": ["name"]
+            },
             "Bilingual": {
                 "type": "object",
                 "properties": {
@@ -620,6 +629,52 @@
                                         "code": {
                                             "type": "string",
                                             "enum": ["GAME_BUILD_FILES_MISSING"]
+                                        }
+                                    },
+                                    "required": ["code"],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/tags": {
+            "post": {
+                "operationId": "createTag",
+                "tags": ["games"],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewTagInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Tag"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "enum": ["TAG_ALREADY_EXISTS"]
                                         }
                                     },
                                     "required": ["code"],

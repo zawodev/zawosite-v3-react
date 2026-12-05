@@ -85,6 +85,10 @@ export interface NewGameInput {
     build: NewGameBuildInput;
 }
 
+export interface NewTagInput {
+    name: BilingualTextInput;
+}
+
 export interface Bilingual {
     en: string;
     /** @nullable */
@@ -268,6 +272,16 @@ export const PublishGameBuild422Code = {
 
 export type PublishGameBuild422 = {
     code: PublishGameBuild422Code;
+};
+
+export type CreateTag409Code = (typeof CreateTag409Code)[keyof typeof CreateTag409Code];
+
+export const CreateTag409Code = {
+    TAG_ALREADY_EXISTS: 'TAG_ALREADY_EXISTS',
+} as const;
+
+export type CreateTag409 = {
+    code: CreateTag409Code;
 };
 
 const getHeaders = (
@@ -504,5 +518,40 @@ export const publishGameBuild = async (
         method: 'POST',
         headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
         body: JSON.stringify(newGameBuildInput),
+    });
+};
+
+export type createTagResponse201 = {
+    data: Tag;
+    status: 201;
+};
+
+export type createTagResponse409 = {
+    data: CreateTag409;
+    status: 409;
+};
+
+export type createTagResponseSuccess = createTagResponse201 & {
+    headers: Headers;
+};
+export type createTagResponseError = createTagResponse409 & {
+    headers: Headers;
+};
+
+export type createTagResponse = createTagResponseSuccess | createTagResponseError;
+
+export const getCreateTagUrl = () => {
+    return `/internal/tags`;
+};
+
+export const createTag = async (
+    newTagInput: NewTagInput,
+    options?: Parameters<typeof hubFetch>[1],
+): Promise<createTagResponse> => {
+    return hubFetch<createTagResponse>(getCreateTagUrl(), {
+        ...options,
+        method: 'POST',
+        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+        body: JSON.stringify(newTagInput),
     });
 };

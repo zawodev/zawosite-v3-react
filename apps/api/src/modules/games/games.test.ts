@@ -173,6 +173,37 @@ describe('games', () => {
         });
     });
 
+    describe('POST /internal/tags', () => {
+        it('adds a Tag that new Games can then name', async () => {
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/tags',
+                payload: { name: { en: 'Roguelike', pl: 'Rogalik' } },
+            });
+
+            expect(response.statusCode).toBe(201);
+            expect(response.json()).toEqual({
+                id: expect.any(Number),
+                name: { en: 'Roguelike', pl: 'Rogalik' },
+            });
+            const tags = (await hub.app.inject({ method: 'GET', url: '/api/tags' })).json();
+            expect(tags).toContainEqual(response.json());
+        });
+
+        it('answers TAG_ALREADY_EXISTS for an English name the list has, in any letter case', async () => {
+            await publishGame(hub.prisma, { slug: 'tag-owner', tags: [{ en: 'Sandbox' }] });
+
+            const response = await hub.internal.inject({
+                method: 'POST',
+                url: '/internal/tags',
+                payload: { name: { en: 'sandbox', pl: null } },
+            });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.json()).toEqual({ code: 'TAG_ALREADY_EXISTS' });
+        });
+    });
+
     describe('POST /internal/games', () => {
         const build = { version: '1.0.0', engine: 'phaser', engineVersion: null };
 

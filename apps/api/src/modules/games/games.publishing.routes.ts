@@ -4,9 +4,9 @@ import type { PrismaClient } from '../../db.ts';
 import { errorSchema } from '../../shared/errors.ts';
 import { gameBuildFiles } from './game-build-files.ts';
 import { gamesRepository } from './games.repository.ts';
-import { GameDetail, NewGame, NewGameBuild, Slug } from './games.schemas.ts';
+import { GameDetail, NewGame, NewGameBuild, NewTag, Slug, Tag } from './games.schemas.ts';
 
-// Publishing, on the internal port only (ADR-0009): the publisher copies a Game Build's files first, then calls these
+// the publisher's routes, on the internal port only (ADR-0009); for Publishing it copies the files first, then calls these
 export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
     prisma: PrismaClient;
     gameBuildsDir: string;
@@ -93,6 +93,25 @@ export const gamesPublishingRoutes: FastifyPluginAsyncZod<{
                     );
             }
             return reply.code(201).send((await games.find(slug))!);
+        },
+    );
+
+    // from the publisher's form, when no Tag on the list fits a new Game
+    app.post(
+        '/tags',
+        {
+            schema: {
+                operationId: 'createTag',
+                tags: ['games'],
+                body: NewTag,
+                response: { 201: Tag, 409: errorSchema('TAG_ALREADY_EXISTS') },
+            },
+        },
+        async (request, reply) => {
+            if (await games.tagNamed(request.body.name.en)) {
+                return reply.code(409).send({ code: 'TAG_ALREADY_EXISTS' });
+            }
+            return reply.code(201).send(await games.createTag(request.body));
         },
     );
 };

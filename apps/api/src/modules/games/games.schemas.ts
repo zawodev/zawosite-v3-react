@@ -105,3 +105,7 @@ export const NewGame = z
     .meta({ id: 'NewGame' });
 
 export type NewGame = z.infer<typeof NewGame>;
+
+export const NewTag = z.object({ name: BilingualText }).meta({ id: 'NewTag' });
+
+export type NewTag = z.infer<typeof NewTag>;
