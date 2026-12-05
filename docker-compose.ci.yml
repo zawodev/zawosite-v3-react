@@ -1,0 +1,22 @@
+# on top of docker-compose.prod.yml for the e2e suite: no tunnel, edge on localhost, the dev seed and fixtures
+services:
+    migrate:
+        command: sh -c 'node_modules/.bin/prisma migrate deploy && node_modules/.bin/prisma db seed'
+
+    edge:
+        ports:
+            - 127.0.0.1:80:80
+
+    # a profile nothing enables, so the tunnel never starts here
+    cloudflared:
+        profiles: [never]
+
+    # a stand-in Game Server, joined the way a real one is: by its container name on the games network
+    fixture-server:
+        image: node:24.23.0-trixie-slim
+        container_name: fixture-server
+        command: node /fixtures/game-server.mjs
+        volumes:
+            - ./e2e/fixtures:/fixtures:ro,z
+        networks:
+            - games

@@ -1,0 +1,149 @@
+# the whole Hub on the server (ADR-0010); deploy with ./deploy.sh, never with compose directly, see README.md
+name: zawosite
+
+x-service: &service
+    restart: unless-stopped
+    logging:
+        driver: json-file
+        options:
+            max-size: 10m
+            max-file: '3'
+
+x-database-url: &database-url postgresql://hub:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/hub
+
+services:
+    postgres:
+        <<: *service
+        image: postgres:18.7-alpine3.24
+        environment:
+            POSTGRES_USER: hub
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+            POSTGRES_DB: hub
+        volumes:
+            - postgres:/var/lib/postgresql
+        mem_limit: 512m
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U hub -d hub']
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    # one-shot: applies pending migrations before api starts, so it never restarts
+    migrate:
+        image: ghcr.io/zawodev/zawosite-migrate:${HUB_VERSION:?set HUB_VERSION in .env or run ./deploy.sh}
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+            target: migrate
+        environment:
+            DATABASE_URL: *database-url
+        mem_limit: 256m
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+        depends_on:
+            postgres:
+                condition: service_healthy
+
+    api:
+        <<: *service
+        image: ghcr.io/zawodev/zawosite-api:${HUB_VERSION:?set HUB_VERSION in .env or run ./deploy.sh}
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+        environment:
+            DATABASE_URL: *database-url
+            PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN in .env}
+        # the internal port for the publisher and Game Servers, reachable from the server alone (ADR-0009)
+        ports:
+            - 127.0.0.1:4001:4001
+        networks:
+            - default
+            - games
+        mem_limit: 256m
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    "fetch('http://localhost:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+                ]
+            interval: 10s
+            timeout: 3s
+            retries: 10
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    web:
+        <<: *service
+        image: ghcr.io/zawodev/zawosite-web:${HUB_VERSION:?set HUB_VERSION in .env or run ./deploy.sh}
+        build:
+            context: .
+            dockerfile: apps/web/Dockerfile
+        environment:
+            API_URL: http://api:4000
+            PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN in .env}
+        mem_limit: 256m
+        healthcheck:
+            # a static file, so the check never waits on the API
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+                ]
+            interval: 10s
+            timeout: 3s
+            retries: 10
+
+    edge:
+        <<: *service
+        image: ghcr.io/zawodev/zawosite-edge:${HUB_VERSION:?set HUB_VERSION in .env or run ./deploy.sh}
+        build: infra/nginx
+        environment:
+            PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN in .env}
+        volumes:
+            - ${GAME_BUILDS_DIR:?set GAME_BUILDS_DIR in .env}:/srv/game-builds:ro,z
+        # no host port: only the tunnel reaches the Hub
+        networks:
+            - default
+            - games
+        mem_limit: 64m
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
+            interval: 10s
+            timeout: 3s
+            retries: 10
+        depends_on:
+            - web
+            - api
+
+    cloudflared:
+        <<: *service
+        image: cloudflare/cloudflared:2026.12.0
+        command: tunnel --no-autoupdate run
+        environment:
+            TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+            # read by both `run` and the healthcheck's `ready`
+            TUNNEL_METRICS: 127.0.0.1:20241
+        mem_limit: 128m
+        healthcheck:
+            test: ['CMD', 'cloudflared', 'tunnel', 'ready']
+            interval: 10s
+            timeout: 3s
+            retries: 10
+        depends_on:
+            - edge
+
+networks:
+    # Game Servers join it from their own compose and name their container <game>-server (ADR-0010)
+    games:
+        name: zawosite-games
+
+volumes:
+    postgres:

@@ -4,7 +4,16 @@
 server {
     listen 80 default_server;
     server_name _;
-    return 444;
+
+    # for the container healthcheck, which knows no hostname
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 444;
+    }
 }
 
 server {

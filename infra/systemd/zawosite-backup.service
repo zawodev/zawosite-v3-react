@@ -1,0 +1,8 @@
+# the daily database dump; a user unit, installed as README.md describes
+[Unit]
+Description=Daily dump of the Hub's database
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/zawosite
+ExecStart=%h/zawosite/scripts/backup.sh daily
