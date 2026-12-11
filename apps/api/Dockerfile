@@ -1,5 +1,5 @@
 # built from the repo root: docker build -f apps/api/Dockerfile .
-FROM node:24.23.0-trixie-slim AS base
+FROM node:26.14.0-trixie-slim AS base
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -30,7 +30,7 @@ USER node
 WORKDIR /repo/apps/api
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
-FROM node:24.23.0-trixie-slim
+FROM node:26.14.0-trixie-slim
 
 ENV NODE_ENV=production
 WORKDIR /repo
