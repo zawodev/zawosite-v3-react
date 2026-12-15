@@ -2,7 +2,8 @@
 FROM node:26.14.0-trixie-slim AS build
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+# Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
+RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /repo
 
 # pnpm checks the lockfile against every workspace manifest, even with a filter

@@ -13,7 +13,7 @@ The Hub: the owner's Games, played in the browser, in English and Polish. Design
 
 ## Development
 
-Needs Node 24 with corepack (`corepack enable`) and Docker.
+Needs Node 26 with corepack (`npm install --global corepack && corepack enable`, since Node no longer ships it) and Docker.
 
 ```sh
 pnpm dev
