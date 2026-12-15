@@ -24,6 +24,18 @@ export const gamesRoutes: FastifyPluginAsyncZod<{ prisma: PrismaClient }> = asyn
     );
 
     app.get(
+        '/featured-games',
+        {
+            schema: {
+                operationId: 'listFeaturedGames',
+                tags: ['games'],
+                response: { 200: z.array(GameSummary) },
+            },
+        },
+        () => games.listFeatured(),
+    );
+
+    app.get(
         '/tags',
         {
             schema: {
