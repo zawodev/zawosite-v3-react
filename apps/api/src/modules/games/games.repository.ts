@@ -48,7 +48,7 @@ export function gamesRepository(prisma: PrismaClient) {
             return games.map(toSummary);
         },
 
-        // the Featured Games in the owner's order, then the most recently published Games fill the tiles left
+        // Home never shows an empty tile while there are Games to fill it (CONTEXT.md, Featured Games)
         async listFeatured(): Promise<GameSummary[]> {
             const featured = await prisma.game.findMany({
                 where: { ...listed, featuredPosition: { not: null } },
@@ -56,6 +56,7 @@ export function gamesRepository(prisma: PrismaClient) {
                 orderBy: [{ featuredPosition: 'asc' }, { slug: 'asc' }],
                 take: featuredTiles,
             });
+            if (featured.length === featuredTiles) return featured.map(toSummary);
             const newest = await prisma.game.findMany({
                 where: { ...listed, featuredPosition: null },
                 include: summaryInclude,

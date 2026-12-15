@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
+import type { ComponentProps } from 'react';
 import type { GameSummary } from '@/api/generated';
 import { inHubLanguage } from '@/lib/bilingual';
 import { engineLabel } from '@/lib/game-format';
@@ -15,7 +16,7 @@ export function GameSummaryTile({
     game: GameSummary;
     featured?: boolean;
     headingLevel: 'h2' | 'h3';
-    size?: 'small' | 'large';
+    size?: ComponentProps<typeof GameTile>['size'];
 }) {
     const locale = useLocale();
     const tTag = useTranslations('Tag');
