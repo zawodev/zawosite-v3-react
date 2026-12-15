@@ -71,13 +71,13 @@ describe('GamePlayer', () => {
     });
 
     it('keeps the Game’s proportions', () => {
-        const { container } = renderPlayer(false);
+        renderPlayer(true);
 
-        expect((container.firstElementChild as HTMLElement).style.aspectRatio).toBe('4 / 3');
+        expect(screen.getByTitle('Star Courier').parentElement!.style.aspectRatio).toBe('4 / 3');
     });
 
     it('puts the frame into fullscreen', () => {
-        const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+        const requestFullscreen = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
         HTMLElement.prototype.requestFullscreen = requestFullscreen;
         renderPlayer(true);
 

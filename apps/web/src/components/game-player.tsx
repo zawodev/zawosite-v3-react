@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { Maximize, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -41,16 +42,19 @@ export function GamePlayer({
     const { width, height } = aspectRatio;
 
     return (
-        <>
-            {/* as wide as the page allows, but never taller than most of the screen */}
+        // as wide as the page allows, but never taller than most of the screen
+        <div className="mx-auto" style={{ width: `min(100%, calc(80svh * ${width} / ${height}))` }}>
             <div
-                className="relative mx-auto overflow-hidden bg-black"
-                style={{
-                    aspectRatio: `${width} / ${height}`,
-                    width: `min(100%, calc(80svh * ${width} / ${height}))`,
-                }}
+                className={cn(
+                    'relative overflow-hidden',
+                    thumbnail || playing ? 'bg-black' : 'tile-placeholder',
+                )}
+                style={{ aspectRatio: `${width} / ${height}` }}
             >
                 {playing ? (
+                    // the separate play. origin is the isolation (ADR-0007); a sandbox would also take pointer lock,
+                    // popups and dialogs from Game Builds exported long before the Hub
+                    // eslint-disable-next-line react/iframe-missing-sandbox
                     <iframe
                         ref={frame}
                         src={src}
@@ -93,7 +97,7 @@ export function GamePlayer({
                     </Button>
                 </div>
             )}
-        </>
+        </div>
     );
 }
 

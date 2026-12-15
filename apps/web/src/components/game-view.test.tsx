@@ -31,7 +31,11 @@ const starCourier: GameDetail = {
     aspectRatio: { width: 16, height: 9 },
     controls: ['wasd', 'mouse'],
     languages: ['pl', 'en'],
-    currentBuild: build('0.2.0', '2026-11-20T18:00:00.000Z', '3a7e5b1c-9d2f-4e8a-b6c0-5f1d2e3a4b32'),
+    currentBuild: build(
+        '0.2.0',
+        '2026-11-20T18:00:00.000Z',
+        '3a7e5b1c-9d2f-4e8a-b6c0-5f1d2e3a4b32',
+    ),
     builds: [
         build('0.2.0', '2026-11-20T18:00:00.000Z', '3a7e5b1c-9d2f-4e8a-b6c0-5f1d2e3a4b32'),
         build('0.1.0', '2026-09-02T18:00:00.000Z'),

@@ -44,8 +44,8 @@ describe('Markdown', () => {
 
 describe('plainText', () => {
     it('reads Markdown as one line of text, for link previews', () => {
-        expect(plainText('Deliver parcels across a **tiny galaxy**.\n\nBefore <b>closing</b>.')).toBe(
-            'Deliver parcels across a tiny galaxy. Before closing.',
-        );
+        expect(
+            plainText('Deliver parcels across a **tiny galaxy**.\n\nBefore <b>closing</b>.'),
+        ).toBe('Deliver parcels across a tiny galaxy. Before closing.');
     });
 });
