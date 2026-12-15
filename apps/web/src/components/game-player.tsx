@@ -1,0 +1,105 @@
+'use client';
+
+import { Maximize, Play } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+import type { AspectRatio } from '@/api/generated';
+import {
+    parseStartedGames,
+    startedGamesCookie,
+    startedGamesCookieMaxAge,
+    withStartedGame,
+} from '@/lib/started-games';
+import { Button } from './ui/button';
+
+export function GamePlayer({
+    slug,
+    title,
+    thumbnail,
+    src,
+    aspectRatio,
+    startedBefore,
+}: {
+    slug: string;
+    title: string;
+    thumbnail: string | null;
+    // the current Game Build on play., whose origin the server reads at runtime (ADR-0011)
+    src: string;
+    aspectRatio: AspectRatio;
+    startedBefore: boolean;
+}) {
+    const t = useTranslations('GamePlayer');
+    const [playing, setPlaying] = useState(startedBefore);
+    const frame = useRef<HTMLIFrameElement>(null);
+
+    function play() {
+        const started = parseStartedGames(readCookie(startedGamesCookie));
+        document.cookie = `${startedGamesCookie}=${withStartedGame(started, slug)}; path=/; max-age=${startedGamesCookieMaxAge}; samesite=lax`;
+        setPlaying(true);
+    }
+
+    const { width, height } = aspectRatio;
+
+    return (
+        <>
+            {/* as wide as the page allows, but never taller than most of the screen */}
+            <div
+                className="relative mx-auto overflow-hidden bg-black"
+                style={{
+                    aspectRatio: `${width} / ${height}`,
+                    width: `min(100%, calc(80svh * ${width} / ${height}))`,
+                }}
+            >
+                {playing ? (
+                    <iframe
+                        ref={frame}
+                        src={src}
+                        title={title}
+                        // the Game Build may go fullscreen itself and start its sound without another click
+                        allow="fullscreen; autoplay; gamepad"
+                        allowFullScreen
+                        className="absolute inset-0 size-full border-0"
+                    />
+                ) : (
+                    <button
+                        type="button"
+                        aria-label={t('play', { title })}
+                        onClick={play}
+                        className="group absolute inset-0 flex size-full items-center justify-center outline-offset-[-4px] focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                        {thumbnail && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                                src={thumbnail}
+                                alt=""
+                                className="absolute inset-0 size-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
+                            />
+                        )}
+                        <span className="relative flex size-20 items-center justify-center rounded-full bg-club-yellow text-on-club shadow-lg transition-transform group-hover:scale-110">
+                            <Play aria-hidden className="size-9 translate-x-0.5 fill-current" />
+                        </span>
+                    </button>
+                )}
+            </div>
+            {playing && (
+                <div className="mt-3 flex justify-end">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void frame.current?.requestFullscreen()}
+                    >
+                        <Maximize aria-hidden />
+                        {t('fullscreen')}
+                    </Button>
+                </div>
+            )}
+        </>
+    );
+}
+
+function readCookie(name: string): string | undefined {
+    return document.cookie
+        .split('; ')
+        .find((entry) => entry.startsWith(`${name}=`))
+        ?.slice(name.length + 1);
+}

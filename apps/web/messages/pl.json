@@ -41,6 +41,10 @@
         "featured": "Polecana",
         "inDevelopment": "W rozwoju"
     },
+    "GamePlayer": {
+        "play": "Zagraj w {title}",
+        "fullscreen": "Pełny ekran"
+    },
     "Showcase": {
         "title": "Showcase",
         "intro": "Wszystkie wspólne komponenty Huba w obu motywach. Ta strona nie jest nigdzie podlinkowana.",

@@ -41,6 +41,10 @@
         "featured": "Featured",
         "inDevelopment": "In Development"
     },
+    "GamePlayer": {
+        "play": "Play {title}",
+        "fullscreen": "Fullscreen"
+    },
     "Showcase": {
         "title": "Showcase",
         "intro": "Every shared component of the Hub, in both themes. This page is not linked from anywhere.",
