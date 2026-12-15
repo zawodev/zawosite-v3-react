@@ -1,7 +1,10 @@
 {
     "HomePage": {
         "title": "zawosite",
-        "description": "Hub jest w przebudowie. Gry już wkrótce."
+        "description": "Gry zawodeva, w które zagrasz od razu w przeglądarce.",
+        "featured": "Polecane Gry",
+        "allGames": "Wszystkie Gry",
+        "empty": "Nie ma jeszcze żadnych Gier. Pierwsze są w drodze."
     },
     "ThemeSwitcher": {
         "label": "Motyw",

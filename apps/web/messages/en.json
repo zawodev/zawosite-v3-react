@@ -1,7 +1,10 @@
 {
     "HomePage": {
         "title": "zawosite",
-        "description": "The Hub is being rebuilt. Games are coming soon."
+        "description": "zawodev's Games, played right in the browser.",
+        "featured": "Featured Games",
+        "allGames": "All Games",
+        "empty": "No Games yet. The first ones are on their way."
     },
     "ThemeSwitcher": {
         "label": "Theme",
