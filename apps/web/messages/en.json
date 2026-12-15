@@ -45,6 +45,24 @@
         "play": "Play {title}",
         "fullscreen": "Fullscreen"
     },
+    "GamePage": {
+        "engine": "Engine",
+        "version": "Version",
+        "controls": "Controls",
+        "languages": "Game languages",
+        "noText": "No text",
+        "history": "Version history",
+        "more": "More Games"
+    },
+    "Controls": {
+        "wasd": "WASD keys",
+        "arrows": "Arrow keys",
+        "space": "Space bar",
+        "keyboard": "Keyboard",
+        "mouse": "Mouse",
+        "touch": "Touch",
+        "gamepad": "Gamepad"
+    },
     "Showcase": {
         "title": "Showcase",
         "intro": "Every shared component of the Hub, in both themes. This page is not linked from anywhere.",
