@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../../messages/en.json';
+import { readCookie } from '@/lib/cookies';
 import { parseStartedGames, startedGamesCookie } from '@/lib/started-games';
 import { GamePlayer } from './game-player';
 
@@ -22,11 +23,12 @@ function renderPlayer(startedBefore: boolean) {
     );
 }
 
-function startedGames() {
-    const cookie = document.cookie
-        .split('; ')
-        .find((entry) => entry.startsWith(`${startedGamesCookie}=`));
-    return parseStartedGames(cookie?.slice(startedGamesCookie.length + 1));
+const startedGames = () => parseStartedGames(readCookie(startedGamesCookie));
+
+// jsdom has no Fullscreen API, so each test that needs it lends one and takes it back
+function lendFullscreen(requestFullscreen: () => Promise<void>) {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true });
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
 }
 
 beforeEach(() => {
@@ -35,11 +37,12 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, 'fullscreenEnabled');
+    Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
 });
 
 describe('GamePlayer', () => {
-    it('waits for the Visitor to press play the first time', () => {
+    it('waits for the person to press play the first time', () => {
         const { container } = renderPlayer(false);
 
         expect(container.querySelector('iframe')).toBeNull();
@@ -78,7 +81,7 @@ describe('GamePlayer', () => {
 
     it('puts the frame into fullscreen', () => {
         const requestFullscreen = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
-        HTMLElement.prototype.requestFullscreen = requestFullscreen;
+        lendFullscreen(requestFullscreen);
         renderPlayer(true);
 
         fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
@@ -88,15 +91,26 @@ describe('GamePlayer', () => {
     });
 
     it('offers fullscreen only once the Game runs', () => {
+        lendFullscreen(vi.fn<() => Promise<void>>());
         renderPlayer(false);
 
         expect(screen.queryByRole('button', { name: 'Fullscreen' })).toBeNull();
     });
-});
 
-describe('the started Games cookie', () => {
-    it('reads a missing or empty cookie as no Games', () => {
-        expect(parseStartedGames(undefined)).toEqual([]);
-        expect(parseStartedGames('')).toEqual([]);
+    it('offers no fullscreen where the browser cannot do it', () => {
+        renderPlayer(true);
+
+        expect(screen.queryByRole('button', { name: 'Fullscreen' })).toBeNull();
+    });
+
+    it('leaves the frame as it is when the browser refuses fullscreen', async () => {
+        lendFullscreen(vi.fn<() => Promise<void>>().mockRejectedValue(new TypeError('denied')));
+        renderPlayer(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
+
+        // an unhandled rejection would fail the run
+        await Promise.resolve();
+        expect(screen.getByTitle('Star Courier')).toBeTruthy();
     });
 });

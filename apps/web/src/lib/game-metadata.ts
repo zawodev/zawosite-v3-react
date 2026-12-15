@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import type { Locale } from 'next-intl';
 import type { GameDetail } from '@/api/generated';
-import { plainText } from '@/components/markdown';
 import { routing } from '@/i18n/routing';
 import { inHubLanguage } from './bilingual';
+import { plainText } from './markdown-text';
 
 const ogLocales: Record<Locale, string> = { en: 'en_US', pl: 'pl_PL' };
 

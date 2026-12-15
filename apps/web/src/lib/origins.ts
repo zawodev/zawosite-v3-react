@@ -5,7 +5,7 @@ export interface PublicOrigins {
     play: string;
 }
 
-// edge forwards the scheme the visitor used: https behind the tunnel, http on the dev stack
+// edge forwards the scheme the person used: https behind the tunnel, http on the dev stack
 export function publicOrigins(
     domain: string | undefined,
     forwardedProto: string | null,
@@ -13,4 +13,9 @@ export function publicOrigins(
     if (!domain) throw new Error('PUBLIC_DOMAIN is not set');
     const scheme = forwardedProto === 'https' ? 'https' : 'http';
     return { hub: `${scheme}://${domain}`, play: `${scheme}://play.${domain}` };
+}
+
+// where edge serves a Game Build's files under play. (ADR-0007)
+export function gameBuildUrl(play: string, slug: string, buildId: string): string {
+    return `${play}/${slug}/${buildId}/`;
 }

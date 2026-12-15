@@ -3,14 +3,10 @@
 import { cn } from 'cn';
 import { Maximize, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import type { AspectRatio } from '@/api/generated';
-import {
-    parseStartedGames,
-    startedGamesCookie,
-    startedGamesCookieMaxAge,
-    withStartedGame,
-} from '@/lib/started-games';
+import { readCookie, writeCookie, yearInSeconds } from '@/lib/cookies';
+import { parseStartedGames, startedGamesCookie, withStartedGame } from '@/lib/started-games';
 import { Button } from './ui/button';
 
 export function GamePlayer({
@@ -32,11 +28,22 @@ export function GamePlayer({
     const t = useTranslations('GamePlayer');
     const [playing, setPlaying] = useState(startedBefore);
     const frame = useRef<HTMLIFrameElement>(null);
+    // iPhone Safari cannot put an element into fullscreen, so the button only shows where it works
+    const canFullscreen = useSyncExternalStore(
+        noSubscription,
+        () => document.fullscreenEnabled,
+        () => false,
+    );
 
     function play() {
         const started = parseStartedGames(readCookie(startedGamesCookie));
-        document.cookie = `${startedGamesCookie}=${withStartedGame(started, slug)}; path=/; max-age=${startedGamesCookieMaxAge}; samesite=lax`;
+        writeCookie(startedGamesCookie, withStartedGame(started, slug), yearInSeconds);
         setPlaying(true);
+    }
+
+    function fullscreen() {
+        // a refusal, such as one from a browser setting, leaves the frame as it is
+        frame.current?.requestFullscreen().catch(() => {});
     }
 
     const { width, height } = aspectRatio;
@@ -85,13 +92,9 @@ export function GamePlayer({
                     </button>
                 )}
             </div>
-            {playing && (
+            {playing && canFullscreen && (
                 <div className="mt-3 flex justify-end">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void frame.current?.requestFullscreen()}
-                    >
+                    <Button variant="outline" size="sm" onClick={fullscreen}>
                         <Maximize aria-hidden />
                         {t('fullscreen')}
                     </Button>
@@ -101,9 +104,5 @@ export function GamePlayer({
     );
 }
 
-function readCookie(name: string): string | undefined {
-    return document.cookie
-        .split('; ')
-        .find((entry) => entry.startsWith(`${name}=`))
-        ?.slice(name.length + 1);
-}
+// whether the browser allows fullscreen does not change while the page is open
+const noSubscription = () => () => {};

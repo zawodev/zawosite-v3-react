@@ -3,6 +3,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { writeCookie } from '@/lib/cookies';
 import { type Theme, themeCookie, themeCookieMaxAge, themes } from '@/lib/theme';
 import { SwitchPair, switchItemClass } from './switch-pair';
 
@@ -24,7 +25,7 @@ export function ThemeSwitcher({ theme }: { theme?: Theme }) {
 
     function choose(next: Theme) {
         document.documentElement.dataset['theme'] = next;
-        document.cookie = `${themeCookie}=${next}; path=/; max-age=${themeCookieMaxAge}; samesite=lax`;
+        writeCookie(themeCookie, next, themeCookieMaxAge);
         setChoice(next);
     }
 

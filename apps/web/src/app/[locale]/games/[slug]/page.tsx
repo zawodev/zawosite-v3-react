@@ -7,8 +7,8 @@ import { GameView } from '@/components/game-view';
 import { routing } from '@/i18n/routing';
 import { gameMetadata } from '@/lib/game-metadata';
 import { loadGame, loadMoreGames } from '@/lib/game-page-data';
-import { publicOrigins } from '@/lib/origins';
-import { parseStartedGames, startedGamesCookie } from '@/lib/started-games';
+import { gameBuildUrl, publicOrigins } from '@/lib/origins';
+import { hasStartedGame, startedGamesCookie } from '@/lib/started-games';
 
 async function origins() {
     return publicOrigins(process.env['PUBLIC_DOMAIN'], (await headers()).get('x-forwarded-proto'));
@@ -42,10 +42,8 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
         <GameView
             game={game}
             moreGames={moreGames}
-            src={`${play}/${game.slug}/${game.currentBuild.id}/`}
-            startedBefore={parseStartedGames(cookieStore.get(startedGamesCookie)?.value).includes(
-                game.slug,
-            )}
+            src={gameBuildUrl(play, game.slug, game.currentBuild.id)}
+            startedBefore={hasStartedGame(cookieStore.get(startedGamesCookie)?.value, game.slug)}
         />
     );
 }

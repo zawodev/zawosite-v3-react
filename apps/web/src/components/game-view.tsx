@@ -34,16 +34,14 @@ export function GameView({
 
     return (
         <article className="mx-auto flex max-w-7xl flex-col gap-12 px-6 py-10">
-            <div>
-                <GamePlayer
-                    slug={game.slug}
-                    title={title}
-                    thumbnail={game.thumbnail}
-                    src={src}
-                    aspectRatio={game.aspectRatio}
-                    startedBefore={startedBefore}
-                />
-            </div>
+            <GamePlayer
+                slug={game.slug}
+                title={title}
+                thumbnail={game.thumbnail}
+                src={src}
+                aspectRatio={game.aspectRatio}
+                startedBefore={startedBefore}
+            />
 
             <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
                 <div className="flex flex-col gap-5">
