@@ -426,6 +426,16 @@ const getHeaders = (
     >;
 };
 
+const jsonRequestOptions = <Method extends string>(
+    method: Method,
+    body: unknown,
+    headers: globalThis.Parameters<typeof getHeaders>[number],
+) => ({
+    method,
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
+    body: JSON.stringify(body),
+});
+
 export type getHealthResponse200 = {
     data: GetHealth200;
     status: 200;
@@ -573,9 +583,7 @@ export const publishNewGame = async (
 ): Promise<publishNewGameResponse> => {
     return hubFetch<publishNewGameResponse>(getPublishNewGameUrl(), {
         ...options,
-        method: 'POST',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(newGameInput),
+        ...jsonRequestOptions('POST', newGameInput, options?.headers),
     });
 };
 
@@ -622,9 +630,7 @@ export const publishGameBuild = async (
 ): Promise<publishGameBuildResponse> => {
     return hubFetch<publishGameBuildResponse>(getPublishGameBuildUrl(slug), {
         ...options,
-        method: 'POST',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(newGameBuildInput),
+        ...jsonRequestOptions('POST', newGameBuildInput, options?.headers),
     });
 };
 
@@ -657,9 +663,7 @@ export const createTag = async (
 ): Promise<createTagResponse> => {
     return hubFetch<createTagResponse>(getCreateTagUrl(), {
         ...options,
-        method: 'POST',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(newTagInput),
+        ...jsonRequestOptions('POST', newTagInput, options?.headers),
     });
 };
 
@@ -698,9 +702,7 @@ export const setThumbnail = async (
 ): Promise<setThumbnailResponse> => {
     return hubFetch<setThumbnailResponse>(getSetThumbnailUrl(slug), {
         ...options,
-        method: 'PUT',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(newThumbnailInput),
+        ...jsonRequestOptions('PUT', newThumbnailInput, options?.headers),
     });
 };
 
@@ -739,9 +741,7 @@ export const updateGame = async (
 ): Promise<updateGameResponse> => {
     return hubFetch<updateGameResponse>(getUpdateGameUrl(slug), {
         ...options,
-        method: 'PUT',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(editableGameInput),
+        ...jsonRequestOptions('PUT', editableGameInput, options?.headers),
     });
 };
 
@@ -780,9 +780,7 @@ export const renameTag = async (
 ): Promise<renameTagResponse> => {
     return hubFetch<renameTagResponse>(getRenameTagUrl(id), {
         ...options,
-        method: 'PUT',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(newTagInput),
+        ...jsonRequestOptions('PUT', newTagInput, options?.headers),
     });
 };
 
@@ -816,8 +814,6 @@ export const setFeaturedGames = async (
 ): Promise<setFeaturedGamesResponse> => {
     return hubFetch<setFeaturedGamesResponse>(getSetFeaturedGamesUrl(), {
         ...options,
-        method: 'PUT',
-        headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-        body: JSON.stringify(featuredGamesInput),
+        ...jsonRequestOptions('PUT', featuredGamesInput, options?.headers),
     });
 };
