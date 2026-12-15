@@ -16,7 +16,7 @@ function Featured({ games }: { games: GameSummary[] }) {
     const [large, ...small] = games;
 
     return (
-        <section aria-label={t('featured')} className="mx-auto flex max-w-7xl flex-col gap-4 px-6">
+        <section aria-label={t('featured')} className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-6">
             <SectionHeading
                 aside={
                     <Link href="/games" className="underline-offset-4 hover:underline">
