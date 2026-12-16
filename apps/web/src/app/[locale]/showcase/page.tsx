@@ -18,11 +18,11 @@ export const metadata: Metadata = {
 
 // sample Games, shaped like the catalog; real ones arrive with the catalog ticket
 const games = [
-    { slug: 'wtz', title: 'Wielki Turniej Zawodowców', meta: 'Godot 4.5 · 0.14.2' },
-    { slug: 'full-life', title: 'Full Life: Steal Piwo', meta: 'Unity 2022 · 1.0.3' },
-    { slug: 'ping-pong-in-space', title: 'Ping Pong in SPACE!', meta: 'Unity 2022 · 1.1.0' },
-    { slug: 'the-last-raccoon', title: 'The Last Raccoon', meta: 'Unity 2022 · 1.0.0' },
-    { slug: 'cleaning-time', title: 'Cleaning Time!', meta: 'Unity 2022 · 1.2.1' },
+    { slug: 'wtz', title: 'Wielki Turniej Zawodowców', meta: ['Godot 4.5', '0.14.2'] },
+    { slug: 'full-life', title: 'Full Life: Steal Piwo', meta: ['Unity 2022', '1.0.3'] },
+    { slug: 'ping-pong-in-space', title: 'Ping Pong in SPACE!', meta: ['Unity 2022', '1.1.0'] },
+    { slug: 'the-last-raccoon', title: 'The Last Raccoon', meta: ['Unity 2022', '1.0.0'] },
+    { slug: 'cleaning-time', title: 'Cleaning Time!', meta: ['Unity 2022', '1.2.1'] },
 ] as const;
 
 const swatches = [

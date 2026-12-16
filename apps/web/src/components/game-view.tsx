@@ -62,11 +62,8 @@ export function GameView({
                         <Fact label={t('engine')}>{engineLabel(game.currentBuild)}</Fact>
                         <Fact label={t('version')}>
                             <span className="font-mono">{game.currentBuild.version}</span>
-                            <span className="text-muted-foreground">
-                                {' · '}
-                                {date(game.currentBuild.publishedAt)}
-                            </span>
                         </Fact>
+                        <Fact label={t('published')}>{date(game.currentBuild.publishedAt)}</Fact>
                         {game.controls.length > 0 && (
                             <Fact label={t('controls')}>
                                 <ul aria-label={t('controls')} className="flex flex-wrap gap-1.5">

@@ -51,6 +51,7 @@
     "GamePage": {
         "engine": "Silnik",
         "version": "Wersja",
+        "published": "Opublikowano",
         "controls": "Sterowanie",
         "languages": "Języki gry",
         "noText": "Bez tekstu",

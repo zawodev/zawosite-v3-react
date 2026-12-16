@@ -109,7 +109,16 @@ describe('GameView', () => {
     it('names the engine and the current version with its date in the Hub Language', () => {
         renderView('pl');
 
-        expect(screen.getByText('Godot 4.5')).toBeTruthy();
+        const facts = Object.fromEntries(
+            screen
+                .getAllByRole('term')
+                .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+        );
+        expect(facts).toMatchObject({
+            Silnik: 'Godot 4.5',
+            Wersja: '0.2.0',
+            Opublikowano: '20 listopada 2026',
+        });
         const history = screen.getByRole('list', { name: 'Historia wersji' });
         expect(
             within(history)

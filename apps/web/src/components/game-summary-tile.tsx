@@ -29,7 +29,7 @@ export function GameSummaryTile({
             thumbnail={game.thumbnail}
             headingLevel={headingLevel}
             size={size}
-            meta={`${engineLabel(build)} · ${build.version}`}
+            meta={[engineLabel(build), build.version]}
             tags={
                 <>
                     {featured && <Tag tone="yellow">{tTag('featured')}</Tag>}

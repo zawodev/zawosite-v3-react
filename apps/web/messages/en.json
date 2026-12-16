@@ -51,6 +51,7 @@
     "GamePage": {
         "engine": "Engine",
         "version": "Version",
+        "published": "Published",
         "controls": "Controls",
         "languages": "Game languages",
         "noText": "No text",
