@@ -187,6 +187,29 @@ export const listGames = async (
     });
 };
 
+export type listFeaturedGamesResponse200 = {
+    data: GameSummary[];
+    status: 200;
+};
+
+export type listFeaturedGamesResponseSuccess = listFeaturedGamesResponse200 & {
+    headers: Headers;
+};
+export type listFeaturedGamesResponse = listFeaturedGamesResponseSuccess;
+
+export const getListFeaturedGamesUrl = () => {
+    return `/api/featured-games`;
+};
+
+export const listFeaturedGames = async (
+    options?: Parameters<typeof apiFetch>[1],
+): Promise<listFeaturedGamesResponse> => {
+    return apiFetch<listFeaturedGamesResponse>(getListFeaturedGamesUrl(), {
+        ...options,
+        method: 'GET',
+    });
+};
+
 export type listTagsResponse200 = {
     data: Tag[];
     status: 200;

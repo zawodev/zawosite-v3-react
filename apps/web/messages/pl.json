@@ -1,7 +1,10 @@
 {
     "HomePage": {
         "title": "zawosite",
-        "description": "Hub jest w przebudowie. Gry już wkrótce."
+        "description": "Gry zawodeva, w które zagrasz od razu w przeglądarce.",
+        "featured": "Polecane Gry",
+        "allGames": "Wszystkie Gry",
+        "empty": "Nie ma jeszcze żadnych Gier. Pierwsze są w drodze."
     },
     "ThemeSwitcher": {
         "label": "Motyw",
@@ -87,7 +90,7 @@
             "disabled": "Wyłączony",
             "display": "Pięćdziesięciu czempionów, jedno małe miasteczko",
             "body": "Wybierz czempiona, wyposaż się w miejskim sklepie i przebij się przez arenę ze znajomymi.",
-            "mono": "build 0.14.2 · Godot 4.5",
+            "mono": "build 0.14.2",
             "rpg": "RPG",
             "cardGame": "Karcianka"
         }
