@@ -25,7 +25,7 @@ export function GameSummaryTile({
             title={inHubLanguage(game.title, locale)}
             thumbnail={game.thumbnail}
             headingLevel={headingLevel}
-            meta={`${engineLabel(build)} · ${build.version}`}
+            meta={[engineLabel(build), build.version]}
             tags={
                 <>
                     {featured && <Tag tone="yellow">{tTag('featured')}</Tag>}
