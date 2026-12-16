@@ -76,6 +76,22 @@ const samples: GameFixture[] = [
         languages: [],
         builds: [{ version: '0.3.0', publishedAt: '2026-08-08T08:00:00Z', engineVersion: '4.4' }],
     },
+    {
+        // the one sample that plays: its Game Build is the e2e fixture the migrate service copies to play.
+        slug: 'fixture',
+        titleEn: 'Fixture',
+        descriptionEn: 'A tiny Game Build that only says it loaded. The e2e suite plays it.',
+        aspectRatio: { width: 4, height: 3 },
+        controls: ['mouse'],
+        languages: ['en'],
+        builds: [
+            {
+                id: '3a7e5b1c-9d2f-4e8a-b6c0-5f1d2e3a4b32',
+                version: '1.0.0',
+                publishedAt: '2025-06-01T12:00:00Z',
+            },
+        ],
+    },
 ];
 
 const env = z.object({ DATABASE_URL: z.url() }).parse(process.env);

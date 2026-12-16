@@ -225,3 +225,50 @@
         filter: none;
     }
 }
+
+/* a Game's description: the owner's Markdown, with no classes of its own to style it */
+.markdown {
+    max-width: 68ch;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+}
+.markdown > * + * {
+    margin-top: 1em;
+}
+.markdown :where(h1, h2, h3, h4) {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    margin-top: 1.5em;
+}
+.markdown :where(h1, h2) {
+    font-size: 1.5rem;
+}
+.markdown :where(h3, h4) {
+    font-size: 1.2rem;
+}
+.markdown :where(ul) {
+    list-style: square;
+    padding-left: 1.25em;
+}
+.markdown :where(ol) {
+    list-style: decimal;
+    padding-left: 1.5em;
+}
+.markdown :where(a) {
+    text-decoration: underline;
+    text-decoration-color: var(--club-orange);
+    text-underline-offset: 3px;
+}
+.markdown :where(code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--muted);
+    padding: 0.1em 0.3em;
+}
+.markdown :where(blockquote) {
+    border-left: 3px solid var(--club-yellow);
+    padding-left: 1em;
+    color: var(--muted-foreground);
+}

@@ -20,6 +20,8 @@ export interface GameFixture {
     tags?: { en: string; pl?: string }[];
     // oldest first; the last one becomes current, as Publishing does
     builds?: {
+        // a fixed build id, for a Game Build whose files exist under it; a new one otherwise
+        id?: string;
         version: string;
         publishedAt: string;
         engine?: Engine;
@@ -53,6 +55,7 @@ export async function publishGame(prisma: PrismaClient, fixture: GameFixture) {
             },
             builds: {
                 create: builds.map((build) => ({
+                    id: build.id,
                     version: build.version,
                     publishedAt: new Date(build.publishedAt),
                     engine: build.engine ?? 'godot',

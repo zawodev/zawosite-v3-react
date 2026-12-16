@@ -41,6 +41,29 @@
         "featured": "Polecana",
         "inDevelopment": "W rozwoju"
     },
+    "GamePlayer": {
+        "play": "Zagraj w {title}",
+        "fullscreen": "Pełny ekran"
+    },
+    "GamePage": {
+        "engine": "Silnik",
+        "version": "Wersja",
+        "published": "Opublikowano",
+        "controls": "Sterowanie",
+        "languages": "Języki gry",
+        "noText": "Bez tekstu",
+        "history": "Historia wersji",
+        "more": "Więcej Gier"
+    },
+    "Controls": {
+        "wasd": "Klawisze WASD",
+        "arrows": "Strzałki",
+        "space": "Spacja",
+        "keyboard": "Klawiatura",
+        "mouse": "Mysz",
+        "touch": "Dotyk",
+        "gamepad": "Pad"
+    },
     "Showcase": {
         "title": "Showcase",
         "intro": "Wszystkie wspólne komponenty Huba w obu motywach. Ta strona nie jest nigdzie podlinkowana.",

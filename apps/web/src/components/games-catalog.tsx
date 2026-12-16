@@ -1,14 +1,6 @@
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type GameSummary, listGames } from '@/api/generated';
-import { inHubLanguage } from '@/lib/bilingual';
-import { GameTile } from './game-tile';
-import { Tag } from './tag';
-
-const engineNames: Record<GameSummary['currentBuild']['engine'], string> = {
-    godot: 'Godot',
-    unity: 'Unity',
-    phaser: 'Phaser',
-};
+import { GameSummaryTile } from './game-summary-tile';
 
 // fetching stays out of the rendering part, which needs hooks and so cannot be async
 export async function GamesCatalog() {
@@ -34,38 +26,16 @@ function Catalog({ games }: { games: GameSummary[] }) {
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {games.map((game) => (
                         <li key={game.slug}>
-                            <CatalogTile game={game} featured={game === featured} />
+                            <GameSummaryTile
+                                game={game}
+                                featured={game === featured}
+                                headingLevel="h2"
+                            />
                         </li>
                     ))}
                 </ul>
             )}
         </section>
-    );
-}
-
-function CatalogTile({ game, featured }: { game: GameSummary; featured: boolean }) {
-    const locale = useLocale();
-    const tTag = useTranslations('Tag');
-    const build = game.currentBuild;
-    const engine = [engineNames[build.engine], build.engineVersion].filter(Boolean).join(' ');
-
-    return (
-        <GameTile
-            href={`/games/${game.slug}`}
-            title={inHubLanguage(game.title, locale)}
-            thumbnail={game.thumbnail}
-            headingLevel="h2"
-            meta={`${engine} · ${build.version}`}
-            tags={
-                <>
-                    {featured && <Tag tone="yellow">{tTag('featured')}</Tag>}
-                    {game.inDevelopment && <Tag tone="red">{tTag('inDevelopment')}</Tag>}
-                    {game.tags.map((gameTag) => (
-                        <Tag key={gameTag.id}>{inHubLanguage(gameTag.name, locale)}</Tag>
-                    ))}
-                </>
-            }
-        />
     );
 }
 

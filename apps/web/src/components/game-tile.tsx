@@ -15,7 +15,8 @@ export function GameTile({
     title: string;
     // null until the owner adds one in the publisher; the tile draws a placeholder instead
     thumbnail: string | null;
-    meta?: string;
+    // each entry on a line of its own, such as the engine and the version
+    meta?: readonly string[];
     tags?: ReactNode;
     size?: 'small' | 'large';
     // the title's heading level follows the page the tile sits on
@@ -69,7 +70,13 @@ export function GameTile({
                 >
                     {title}
                 </Heading>
-                {meta && <p className="mt-1 font-mono text-[11px] text-white/75">{meta}</p>}
+                {meta && (
+                    <div className="mt-1 font-mono text-[11px] text-white/75">
+                        {meta.map((line) => (
+                            <p key={line}>{line}</p>
+                        ))}
+                    </div>
+                )}
             </div>
             <span aria-hidden className="tile-accent" />
         </Link>
