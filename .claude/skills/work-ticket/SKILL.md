@@ -50,4 +50,6 @@ Open the PR (or update it, for a later stage): Polish title equal to the ticket 
 **Czego nie sprawdziłem** — <gaps, or "nic">
 ```
 
+The owner reviews in chat and never answers on GitHub, so everything they must check or decide goes in that chat report. For a change they can see, leave the dev stack running and put the localhost URLs in **Jak sprawdzić**, so they can click through it themselves. Screenshots and reports on the issue are history for later agents. When a ticket asks for the owner's approval in a comment, their approval in chat counts: copy it to the issue in one line.
+
 Then wait. Feedback means another round of steps 4–6. Merge consent hands over to `close-out`.

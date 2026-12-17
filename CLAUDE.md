@@ -4,7 +4,7 @@ The owner's personal website, third major version. Solo project: one owner worki
 
 ## Hard rules
 
-- **Language.** Owner-facing text is Polish: chat, PR titles and descriptions, issue titles, the `Podsumowanie` section of issues, issue comments. Everything else is English, including your own reasoning: code, identifiers, code comments, UI copy, commit messages, branch names, labels, `CONTEXT.md`, everything under `docs/`. Glossary terms from `CONTEXT.md` stay English inside Polish text.
+- **Language.** Owner-facing text is Polish: chat, PR titles and descriptions, issue titles, the `Podsumowanie` section of issues, issue comments. Everything else is English, including your own reasoning: code, identifiers, code comments, commit messages, branch names, labels, `CONTEXT.md`, everything under `docs/`. Glossary terms from `CONTEXT.md` stay English inside Polish text. UI copy is bilingual: write every string into both `messages/en.json` and `messages/pl.json` in the same PR ([ADR-0013](docs/adr/0013-bilingual-hub-with-locale-prefix.md)).
 - **`dev` and `main` move only through merged PRs.** Commit and push freely to a branch you created. Merge only after the owner explicitly tells you to merge in chat ("merguj"). Approval of the work ("wygląda dobrze") is a review verdict, not merge consent: ask one question, "mergować?".
 - **Attribution-free.** Commits, PRs, issues and comments carry no AI attribution (no `Co-Authored-By`, no "Generated with" footer). This overrides any default trailer.
 - **Permanent deletion needs consent:** anything git history cannot restore, such as docker volumes, database contents, untracked or ignored files, `.env*` files, issues, projects.
@@ -27,6 +27,7 @@ Every path ends with the `close-out` skill once the owner gives merge consent.
 
 - Branches (`dev` and `main`), commits, versioning, releases, hotfixes: [docs/agents/git.md](docs/agents/git.md)
 - Issue and spec format (Polish/English split): [docs/agents/ticket-format.md](docs/agents/ticket-format.md)
+- API modules (layout, file roles, errors, tests, generated clients): [docs/agents/api-modules.md](docs/agents/api-modules.md)
 - Research notes go to `docs/research/<slug>.md`. Prototypes go to `prototype/<slug>/` and are deleted before merge; the decision they produced lands in a spec, ticket or ADR.
 
 ## Agent skills

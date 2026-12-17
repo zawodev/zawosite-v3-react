@@ -10,6 +10,10 @@ The owner's hobby website: a hub hosting the owner's own games for the owner and
 The site as a whole: the catalog of the owner's Games and everything around them (Users, Roles, Friends).
 _Avoid_: portal, launcher, website (when the catalog is meant)
 
+**Hub Language**:
+One of the two languages the Hub is shown in, English or Polish; anything without a Polish version is shown in English.
+_Avoid_: locale, translation
+
 **Game**:
 A title made by the owner, listed in the Hub and played in the browser.
 _Avoid_: project, app, program
@@ -35,15 +39,27 @@ Making a Game Build the one the Hub serves for its Game, which replaces the prev
 _Avoid_: upload, deploy, release
 
 **Tag**:
-A label from a shared list describing what kind of Game it is, such as card game, MMO or RPG; a Game has any number of Tags.
+A label from a shared list that the owner attaches to a Game; it can say anything about the Game, such as card game, MMO or RPG, and a Game has any number of Tags. On a Game tile, Featured Game and In Development are drawn in the same shape, but they come from the Game itself, not from its Tags.
 _Avoid_: genre, category
 
 **Control**:
 One input from a fixed list defined by the Hub, such as WASD, arrow keys, mouse or touch; a Game lists the Controls it uses, not what they do.
 _Avoid_: input, keybinding, controls hint
 
+**Game Language**:
+A language a Game's own interface is shown in; a Game without text has none. Unrelated to the Hub Language the person chose.
+_Avoid_: language tag, locale
+
+**Home**:
+The Hub's landing page. For now it shows the Featured Games; other content can join them later. The full list of Games is the catalog, a separate page.
+_Avoid_: landing page, index, dashboard
+
+**Featured Games**:
+The owner's ordered list of recommended Games shown on Home: the first one the person can see fills the large tile, the next four fill the small tiles, and the most recently published Games fill any tile the list leaves empty.
+_Avoid_: promoted games, top games
+
 **Featured Game**:
-The Game in the catalog's large tile: the first Game on the owner's ordered featured list that the person can see, or else the first Game they can see.
+The Game in Home's large tile: the first of the Featured Games that the person can see.
 _Avoid_: promoted game, highlight
 
 ### People and access

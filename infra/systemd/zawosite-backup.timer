@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily dump of the Hub's database
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+# a run missed while the server was off happens at the next boot
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

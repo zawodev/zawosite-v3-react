@@ -31,7 +31,7 @@ The Cloudflare dashboard holds only one rule per hostname, and every rule points
 - Nginx Proxy Manager is retired.
 - The previous stack (Nginx Proxy Manager, its `cloudflared` and Clobber) stays in its own folder on the server until Clobber leaves. It uses the same tunnel token as the Hub, so the two stacks never run at once: two connectors of one tunnel would split traffic between them.
 - `edge` publishes no host port, so only the tunnel reaches the Hub. The internal API port is published only on `127.0.0.1` ([ADR-0009](0009-internal-api-for-trusted-callers.md)).
-- A new Online Game needs no change to the Hub. Its compose joins the shared network and names its container `<game>-server`.
+- A new Online Game needs no change to the Hub. Its compose joins the shared network `zawosite-games`, names its container `<game>-server` and listens on port 8080; `servers.<domain>/<game>/<path>` reaches it as `/<path>`.
 - Every image version is pinned.
 - Every container has a healthcheck, `restart: unless-stopped` and `json-file` logs capped at 10 MB × 3 files.
 - Every container has a memory limit, based on the [stack footprint research](https://github.com/zawodev/zawosite-v3-react/issues/6):

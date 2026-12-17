@@ -1,0 +1,120 @@
+# hosts come from PUBLIC_DOMAIN, filled in by the nginx image's envsubst at start
+
+# only the Hub's own hosts are served, so a stray or spoofed Host header gets nothing back
+server {
+    listen 80 default_server;
+    server_name _;
+
+    # for the container healthcheck, which knows no hostname
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 444;
+    }
+}
+
+server {
+    listen 80;
+    server_name ${PUBLIC_DOMAIN};
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $public_scheme;
+    # here rather than in a location: a location with its own proxy_set_header inherits none of these
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    # edge does the compressing, so upstreams answer uncompressed
+    proxy_set_header Accept-Encoding "";
+
+    # a Game's thumbnail from the build directory; its name is a hash of its content, so it never changes
+    location ~ "^/thumbnails/(?<game>[a-z0-9-]+)/(?<file>[0-9a-f]{64}\.webp)$" {
+        root /srv/game-builds;
+        try_files /$game/thumbnails/$file =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location /api/ {
+        set $api http://api:4000;
+        proxy_pass $api;
+    }
+
+    location = /api {
+        set $api http://api:4000;
+        proxy_pass $api;
+    }
+
+    location / {
+        set $web http://web:3000;
+        proxy_pass $web;
+    }
+}
+
+# Game Builds, from the build directory mounted read-only at /srv/game-builds (ADR-0006, ADR-0007)
+server {
+    listen 80;
+    server_name play.${PUBLIC_DOMAIN};
+
+    root /srv/game-builds;
+    # edge sees plain http behind the tunnel, so an absolute redirect would drop https
+    absolute_redirect off;
+
+    # every Game Build lives under its own build id, so a URL never changes content
+    location ~ "^/[a-z0-9-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/" {
+        # the publisher writes .br and .gz siblings; the plain name keeps its own Content-Type
+        brotli_static on;
+        gzip_static on;
+        # a Via header from a proxy in front would otherwise turn the siblings off
+        gzip_proxied any;
+
+        # no-transform keeps a CDN from re-encoding the body or dropping Content-Length, which Unity's loader reads;
+        # without `always`, a 404 never gets cached forever
+        add_header Cache-Control "public, max-age=31536000, immutable, no-transform";
+        # only the Hub may frame a Game; without a scheme the source follows the page's own, https in production
+        add_header Content-Security-Policy "frame-ancestors ${PUBLIC_DOMAIN}";
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+server {
+    listen 80;
+    server_name www.${PUBLIC_DOMAIN};
+
+    return 301 $public_scheme://${PUBLIC_DOMAIN}$request_uri;
+}
+
+# Game Servers: servers.<domain>/<game>/... goes to the container <game>-server on port 8080, without the /<game> prefix
+server {
+    listen 80;
+    server_name servers.${PUBLIC_DOMAIN};
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $public_scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    # a match keeps its WebSocket open far longer than nginx's default minute of silence
+    proxy_read_timeout 1h;
+    proxy_send_timeout 1h;
+
+    location ~ "^/(?<game>[a-z0-9-]+)(?<path>/.*)$" {
+        proxy_pass http://$game-server:8080$path$is_args$args;
+    }
+
+    location ~ "^/(?<game>[a-z0-9-]+)$" {
+        proxy_pass http://$game-server:8080/$is_args$args;
+    }
+
+    location / {
+        return 404;
+    }
+}

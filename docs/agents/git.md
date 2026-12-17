@@ -3,9 +3,26 @@
 Two long-lived branches ([ADR-0012](../adr/0012-dev-and-main-branches.md)):
 
 - **`dev`**: every change lands here. It is GitHub's default branch.
-- **`main`**: what the server runs. It receives only releases and hotfixes, and every tag on it deploys.
+- **`main`**: only releases and hotfixes, each with a GitHub Release.
 
 Every change reaches either one as a PR merged with a merge commit, so branch history is preserved.
+
+Branch protection enforces this on both, for admins too: a PR is required, the CI checks `Checks`, `E2E`, `Image (web)` and `Image (api)` must pass, and force pushes and deletion are refused. A job renamed in `.github/workflows/ci.yml` must be renamed here and in the protection as well, or every PR waits for a check that never reports. To set it up again:
+
+```sh
+for branch in dev main; do
+  gh api -X PUT repos/zawodev/zawosite-v3-react/branches/$branch/protection --input - <<'JSON'
+{
+  "required_status_checks": { "strict": false, "contexts": ["Checks", "E2E", "Image (web)", "Image (api)"] },
+  "enforce_admins": true,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+done
+```
 
 ## Branches
 
@@ -32,27 +49,49 @@ Merge with `gh pr merge <n> --merge --delete-branch` into the branch's base, and
 
 ## Versioning
 
-Semver lives only in the root `package.json`. Workspace package versions are not maintained. The major version stays 3, because a new major means rewriting the site.
+A version is `3.MINOR.PATCH`, and it lives only in annotated git tags `vX.Y.Z`. No file in the repository holds it ([ADR-0012](../adr/0012-dev-and-main-branches.md)).
 
-- **`dev`** carries the next minor as a prerelease: `X.Y.0-dev.N`. Every path B PR into `dev` sets N to one above the highest existing `vX.Y.0-dev.*` tag. Path A PRs and Dependabot PRs do not bump the version.
-- **Release:** the owner decides that the minor on `dev` is complete and asks for a release. Open a PR `dev → main` titled `Release vX.Y.0`, whose last commit sets `X.Y.0`.
+- **Major** stays 3, because a new major means rewriting the site.
+- **Minor** counts releases. Whenever the owner wants something new on the server, the tip of `dev` is released, and the next merge opens a new minor. The roadmap names no versions: a feature ships in whichever release it is ready for, and no release waits for a planned feature.
+- **Patch** counts merges into `dev`. Every PR merged into `dev` gets the next one, whatever it changes: tickets, docs, Dependabot updates and merge-backs alike.
 
-  Once it is merged, run on `main`:
+### Tagging a merge into `dev`
 
-  ```sh
-  git tag -a vX.Y.0 -m vX.Y.0 && git push origin vX.Y.0 && gh release create vX.Y.0 --generate-notes
-  ```
+CI does it: on every push to `dev`, the Publish workflow runs `scripts/tag-merges.sh` and publishes that version's images ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). The rule it follows: take the highest tag; if its line already has a GitHub Release, the merge opens the next line at `.0`, otherwise it gets the next patch. The script walks `dev`'s first-parent history back to the last tagged merge, so merges that land close together all get a tag, in order.
 
-  Then open a PR into `dev` from a `chore/start-vX.Y+1.0-dev` branch cut from `dev`. That branch merges in `main` and sets `X.Y+1.0-dev.0`.
-- **Hotfix:** set `X.Y.Z+1` on the hotfix branch, merge the PR into `main`, then tag it and create the release as above. Finally merge `main` back into `dev` through a PR from a `chore/merge-back-vX.Y.Z+1` branch cut from `dev`. When resolving the conflict in `package.json`, keep `dev`'s prerelease version.
-- **Before v3.0.0:** `dev` carries `3.0.0-dev.N`, and the first `dev → main` release gives `v3.0.0`.
+Nobody tags a merge into `dev` by hand. After merging, check that the Publish run finished and the tag exists (`git fetch --tags && git tag --points-at origin/dev`).
+
+### Release
+
+The owner decides that a line is complete and asks for a release. The release is the tag on the tip of `dev`, for example `v3.0.17`; nothing is bumped.
+
+1. Open a PR `dev → main` titled `Release v3.0.17`. Before merging, check that its head commit carries the tag (`git tag --points-at origin/dev`); if it does not, wait for the Publish run on `dev` to finish.
+2. Merge it. The merge commit on `main` stays untagged: its tree is the tagged commit's.
+3. Create the GitHub Release on the existing tag, with notes since the previous release (omit `--notes-start-tag` for the first one):
+
+   ```sh
+   gh release create v3.0.17 --verify-tag --latest --title v3.0.17 --generate-notes --notes-start-tag <previous release tag>
+   ```
+
+The next merge into `dev` then opens `v3.1.0` by the rule above.
+
+### Hotfix
+
+A hotfix continues the patches of the released line: after release `v3.0.17`, the first hotfix is `v3.0.18`, while `dev` is already on `v3.1.*`, so the numbers never collide.
+
+1. Cut `hotfix/<issue#>-<slug>` from `main` and open a PR into `main`.
+2. After the merge, tag the merge commit on `main` with the highest `v3.0.*` tag plus one patch and push it; the Publish workflow builds its images. Then create its GitHub Release as above.
+3. Merge `main` back into `dev` through a PR from a `chore/merge-back-<tag>` branch cut from `dev`. CI tags it like any other merge into `dev`.
 
 The owner's merge consent for a release or a hotfix also covers its merge-back PR into `dev`.
 
-The version bump is the last commit on the branch before merge: `chore(release): vX.Y.Z[-dev.N]`. If another PR claimed the same N first, merge the base in again and bump again. After the merge, tag the merge commit with an annotated tag of the same name and push the tag.
-
 ## Deployment
 
-The server runs `main` ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)). Every tag on `main` is a release to deploy, so only finished work reaches `main`.
+The owner deploys by hand with `deploy.sh <version>` on the server, and any version may go there ([ADR-0011](../adr/0011-ci-built-images-and-deploys.md)):
 
-Until automatic deploys exist, the owner deploys by hand with `deploy.sh <version>` on the server.
+- a release or any tag from `dev`, whose images CI publishes on every merge;
+- a branch in progress, after publishing its images by hand as `sha-<short commit>` (the workflow's manual run).
+
+Until the first release, a branch whose migration changes before its merge can leave the database out of step; reset the database then. After the first release, only tags go to the server.
+
+A future systemd timer will deploy every new GitHub Release by itself. Only finished work reaches `main`, so it needs no human gate.

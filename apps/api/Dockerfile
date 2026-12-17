@@ -1,40 +1,46 @@
-FROM node:24-alpine AS base
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# built from the repo root: docker build -f apps/api/Dockerfile .
+FROM node:26.14.0-trixie-slim AS base
 
-FROM base AS pruner
-RUN apk update && apk add --no-cache libc6-compat
-WORKDIR /app
-RUN npm install -g turbo
-COPY . .
-RUN turbo prune api --docker
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
+RUN npm install --global corepack@0.37.0 && corepack enable
+WORKDIR /repo
+# pnpm checks the lockfile against every workspace manifest, even with a filter
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/web/package.json apps/web/
+COPY e2e/package.json e2e/
+COPY apps/api/package.json apps/api/prisma.config.ts apps/api/
+COPY apps/api/prisma apps/api/prisma
 
-FROM base AS builder
-RUN apk update && apk add --no-cache libc6-compat
-WORKDIR /app
+# the Prisma CLI is a dev dependency and generates the client here; its tree holds prereleases (ADR-0005)
+FROM base AS generate
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter api
 
-# Copy lockfile and package manifests for optimal layer caching
-COPY --from=pruner /app/out/json/ .
-RUN pnpm install --frozen-lockfile
+# the client lists the Prisma CLI as an optional peer, so only --no-optional keeps the CLI and its prereleases out;
+# no scripts either, because the postinstall would call that CLI
+FROM base AS prod-deps
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts --filter api
 
-# Copy source code and build project
-COPY --from=pruner /app/out/full/ .
-RUN pnpm --filter @repo/database db:emit
-RUN pnpm --filter api build
+# the one-shot migrate service: the Prisma CLI stays out of the api image, so migrations get an image of their own;
+# the sources are here for the seed, which only the CI stack runs
+FROM generate AS migrate
+COPY apps/api/src apps/api/src
+USER node
+WORKDIR /repo/apps/api
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
-FROM base AS runner
-WORKDIR /app
+FROM node:26.14.0-trixie-slim
+
 ENV NODE_ENV=production
-ENV PORT=4000
+WORKDIR /repo
+COPY --from=prod-deps /repo ./
+COPY apps/api/src apps/api/src
+COPY --from=generate /repo/apps/api/src/generated apps/api/src/generated
 
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nestjs
-
-COPY --from=builder --chown=nestjs:nodejs /app .
-
-USER nestjs
+USER node
+WORKDIR /repo/apps/api
 EXPOSE 4000
-
-CMD ["sh", "-c", "pnpm db:migrate && node apps/api/dist/main.js"]
-
+# Node strips the types itself, so the image runs the sources and has no build step
+CMD ["node", "src/server.ts"]

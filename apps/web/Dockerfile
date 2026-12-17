@@ -1,45 +1,31 @@
-FROM node:24-alpine AS base
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# built from the repo root: docker build -f apps/web/Dockerfile .
+FROM node:26.14.0-trixie-slim AS build
 
-FROM base AS pruner
-RUN apk update && apk add --no-cache libc6-compat
-WORKDIR /app
-RUN npm install -g turbo
-COPY . .
-RUN turbo prune web --docker
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
+# Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
+RUN npm install --global corepack@0.37.0 && corepack enable
+WORKDIR /repo
 
-FROM base AS builder
-RUN apk update && apk add --no-cache libc6-compat
-WORKDIR /app
+# pnpm checks the lockfile against every workspace manifest, even with a filter
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY e2e/package.json e2e/
+COPY apps/web/package.json apps/web/
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter web
 
-# Copy lockfile and package manifests for optimal layer caching
-COPY --from=pruner /app/out/json/ .
-RUN pnpm install --frozen-lockfile
-
-# Copy source code and build Next.js app
-COPY --from=pruner /app/out/full/ .
-ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_BACKEND_URL
-ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+COPY apps/web apps/web
 RUN pnpm --filter web build
 
-FROM base AS runner
+FROM node:26.14.0-trixie-slim
+
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV NEXT_TELEMETRY_DISABLED=1
+# standalone output leaves static assets and public/ to the caller
+COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/web/.next/static apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public apps/web/public
 
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
-
-COPY --from=builder /app/apps/web/public ./apps/web/public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
-
-USER nextjs
+USER node
 EXPOSE 3000
-
 CMD ["node", "apps/web/server.js"]
-
