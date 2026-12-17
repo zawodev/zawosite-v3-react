@@ -1,8 +1,9 @@
 # built from the repo root: docker build -f apps/api/Dockerfile .
-FROM node:24.23.0-trixie-slim AS base
+FROM node:26.14.0-trixie-slim AS base
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+# Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
+RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /repo
 # pnpm checks the lockfile against every workspace manifest, even with a filter
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -30,7 +31,7 @@ USER node
 WORKDIR /repo/apps/api
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
-FROM node:24.23.0-trixie-slim
+FROM node:26.14.0-trixie-slim
 
 ENV NODE_ENV=production
 WORKDIR /repo
