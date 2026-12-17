@@ -13,7 +13,7 @@ services:
 
     # a stand-in Game Server, joined the way a real one is: by its container name on the games network
     fixture-server:
-        image: node:24.23.0-trixie-slim
+        image: node:26.14.0-trixie-slim
         container_name: fixture-server
         command: node /fixtures/game-server.mjs
         volumes:
