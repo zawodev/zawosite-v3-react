@@ -1,7 +1,10 @@
 {
     "HomePage": {
         "title": "zawosite",
-        "description": "Hub jest w przebudowie. Gry już wkrótce."
+        "description": "Gry zawodeva, w które zagrasz od razu w przeglądarce.",
+        "featured": "Polecane Gry",
+        "allGames": "Wszystkie Gry",
+        "empty": "Nie ma jeszcze żadnych Gier. Pierwsze są w drodze."
     },
     "ThemeSwitcher": {
         "label": "Motyw",
@@ -41,6 +44,29 @@
         "featured": "Polecana",
         "inDevelopment": "W rozwoju"
     },
+    "GamePlayer": {
+        "play": "Zagraj w {title}",
+        "fullscreen": "Pełny ekran"
+    },
+    "GamePage": {
+        "engine": "Silnik",
+        "version": "Wersja",
+        "published": "Opublikowano",
+        "controls": "Sterowanie",
+        "languages": "Języki gry",
+        "noText": "Bez tekstu",
+        "history": "Historia wersji",
+        "more": "Więcej Gier"
+    },
+    "Controls": {
+        "wasd": "Klawisze WASD",
+        "arrows": "Strzałki",
+        "space": "Spacja",
+        "keyboard": "Klawiatura",
+        "mouse": "Mysz",
+        "touch": "Dotyk",
+        "gamepad": "Pad"
+    },
     "Showcase": {
         "title": "Showcase",
         "intro": "Wszystkie wspólne komponenty Huba w obu motywach. Ta strona nie jest nigdzie podlinkowana.",
@@ -64,7 +90,7 @@
             "disabled": "Wyłączony",
             "display": "Pięćdziesięciu czempionów, jedno małe miasteczko",
             "body": "Wybierz czempiona, wyposaż się w miejskim sklepie i przebij się przez arenę ze znajomymi.",
-            "mono": "build 0.14.2 · Godot 4.5",
+            "mono": "build 0.14.2",
             "rpg": "RPG",
             "cardGame": "Karcianka"
         }

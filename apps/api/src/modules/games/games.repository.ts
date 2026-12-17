@@ -29,15 +29,41 @@ type TagRow = GameSummaryRow['tags'][number];
 // a Game is listed once it has a current Game Build, which Publishing gives it in the same step
 const listed = { currentBuildId: { not: null } } satisfies Prisma.GameWhereInput;
 
+// Home's large tile and four small ones (CONTEXT.md, Featured Games)
+const featuredTiles = 5;
+
+const newestFirst = [
+    { currentBuild: { publishedAt: 'desc' } },
+    { slug: 'asc' },
+] satisfies Prisma.GameOrderByWithRelationInput[];
+
 export function gamesRepository(prisma: PrismaClient) {
     return {
         async list(): Promise<GameSummary[]> {
             const games = await prisma.game.findMany({
                 where: listed,
                 include: summaryInclude,
-                orderBy: [{ currentBuild: { publishedAt: 'desc' } }, { slug: 'asc' }],
+                orderBy: newestFirst,
             });
             return games.map(toSummary);
+        },
+
+        // Home never shows an empty tile while there are Games to fill it (CONTEXT.md, Featured Games)
+        async listFeatured(): Promise<GameSummary[]> {
+            const featured = await prisma.game.findMany({
+                where: { ...listed, featuredPosition: { not: null } },
+                include: summaryInclude,
+                orderBy: [{ featuredPosition: 'asc' }, { slug: 'asc' }],
+                take: featuredTiles,
+            });
+            if (featured.length === featuredTiles) return featured.map(toSummary);
+            const newest = await prisma.game.findMany({
+                where: { ...listed, featuredPosition: null },
+                include: summaryInclude,
+                orderBy: newestFirst,
+                take: featuredTiles - featured.length,
+            });
+            return [...featured, ...newest].map(toSummary);
         },
 
         async find(slug: string): Promise<GameDetail | null> {

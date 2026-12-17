@@ -161,6 +161,61 @@ describe('games', () => {
         });
     });
 
+    describe('GET /api/featured-games', () => {
+        // its own database, so the five tiles depend only on the Games written here
+        let home: TestApp;
+
+        beforeAll(async () => {
+            home = await startTestApp();
+        });
+
+        afterAll(async () => {
+            await home?.close();
+        });
+
+        async function featuredSlugs() {
+            const response = await home.app.inject({ method: 'GET', url: '/api/featured-games' });
+            expect(response.statusCode).toBe(200);
+            return response.json().map((game: { slug: string }) => game.slug);
+        }
+
+        const published = (slug: string, publishedAt: string, featuredPosition?: number) =>
+            publishGame(home.prisma, {
+                slug,
+                featuredPosition,
+                builds: [{ version: '1.0.0', publishedAt }],
+            });
+
+        it('is empty while there are no Games', async () => {
+            expect(await featuredSlugs()).toEqual([]);
+        });
+
+        it('fills the five tiles with the Featured Games in the owner’s order, then the newest other Games', async () => {
+            await published('old-favourite', '2025-01-01T00:00:00.000Z', 2);
+            await published('top-pick', '2025-02-01T00:00:00.000Z', 1);
+            await published('newest', '2026-05-01T00:00:00.000Z');
+            await published('oldest', '2024-01-01T00:00:00.000Z');
+            await published('recent', '2026-04-01T00:00:00.000Z');
+            await published('older', '2025-06-01T00:00:00.000Z');
+
+            expect(await featuredSlugs()).toEqual([
+                'top-pick',
+                'old-favourite',
+                'newest',
+                'recent',
+                'older',
+            ]);
+        });
+
+        it('shows the first five Featured Games when the owner features more', async () => {
+            for (const [index, slug] of ['f3', 'f4', 'f5', 'f6'].entries()) {
+                await published(slug, '2023-01-01T00:00:00.000Z', index + 3);
+            }
+
+            expect(await featuredSlugs()).toEqual(['top-pick', 'old-favourite', 'f3', 'f4', 'f5']);
+        });
+    });
+
     describe('GET /api/tags', () => {
         it('lists every Tag by its English name', async () => {
             await publishGame(hub.prisma, {

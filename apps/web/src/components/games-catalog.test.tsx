@@ -87,7 +87,9 @@ describe('GamesCatalog', () => {
         // a Polish title where there is one, the English one otherwise
         expect(within(tiles[0]!).getByRole('heading').textContent).toBe('Gwiezdny Kurier');
         expect(within(tiles[1]!).getByRole('heading').textContent).toBe('Moss & Mortar');
-        expect(within(tiles[0]!).getByText('Godot 4.5 · 0.2.0')).toBeTruthy();
+        // the engine and the version each on a line of their own
+        expect(within(tiles[0]!).getByText('Godot 4.5')).toBeTruthy();
+        expect(within(tiles[0]!).getByText('0.2.0')).toBeTruthy();
     });
 
     it('marks the Featured Game and Games In Development, and names Tags in the Hub Language', async () => {
