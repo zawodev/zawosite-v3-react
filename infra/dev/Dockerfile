@@ -1,5 +1,5 @@
 # Debian, not Alpine: node_modules installed here must also work on the Fedora host
-FROM node:26.14.0-trixie
+FROM node:26.15.0-trixie
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
