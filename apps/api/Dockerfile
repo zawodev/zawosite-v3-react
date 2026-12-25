@@ -1,5 +1,5 @@
 # built from the repo root: docker build -f apps/api/Dockerfile .
-FROM node:26.14.0-trixie-slim AS base
+FROM node:26.15.1-trixie-slim AS base
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Node no longer ships corepack since 25; it still reads packageManager, so pnpm's version stays in one place
@@ -31,7 +31,7 @@ USER node
 WORKDIR /repo/apps/api
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
-FROM node:26.14.0-trixie-slim
+FROM node:26.15.1-trixie-slim
 
 ENV NODE_ENV=production
 WORKDIR /repo
